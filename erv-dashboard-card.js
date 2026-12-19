@@ -34,7 +34,7 @@ const DASHBOARD_CSS = `
 body, .container { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
   background:var(--bg-gradient); color:var(--text); }
 body { min-height:100vh; }
-.container { max-width:1200px; margin:0 auto; width:100%; padding:10px; box-sizing:border-box; }
+.container { max-width:1200px; margin:0 auto; width:100%; padding:10px; box-sizing:border-box; container-type:inline-size; }
 .dash-icon { width:1em; height:1em; fill:currentColor; display:inline-block; vertical-align:-0.125em; }
 
 /* ==================== HEADER ==================== */
@@ -112,6 +112,7 @@ header h1 { font-size:1.3em; display:flex; align-items:center; gap:10px; color:v
 /* ==================== PANELS ==================== */
 .panel-section { background:var(--bg-panel); border-radius:15px; padding:12px; margin-bottom:12px; }
 .board > .panel-section { margin-bottom:0; }
+.column > .panel-section { margin-bottom:0; }
 .panel-section h2 { font-size:1.05em; margin-bottom:12px; display:flex; align-items:center; gap:8px; color:var(--accent); }
 .hint { font-size:0.65em; font-weight:normal; opacity:0.5; margin-left:auto; }
 
@@ -175,7 +176,18 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
 @media (max-width:1024px){
   .board { flex-direction:column; }
   .col-splitter { display:none; }
-  .column, .column[data-column="left"] { flex:1 1 auto; width:100%; }
+  .column, .column[data-column="left"], .column[data-column="right"] { flex:1 1 auto; width:100%; }
+}
+@container (max-width:1024px){
+  .board { flex-direction:column; }
+  .col-splitter { display:none; }
+  .column, .column[data-column="left"], .column[data-column="right"] { flex:1 1 auto; width:100%; }
+  .charts-grid { grid-template-columns:1fr; }
+}
+@container (max-width:640px){
+  header { flex-direction:column; align-items:stretch; }
+  .header-actions { flex-wrap:wrap; }
+  .metrics-grid { grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); }
 }
 @media (max-width:768px){
   header{flex-direction:column;gap:10px}
@@ -337,7 +349,7 @@ const DASHBOARD_HTML = `
   </div>
 
   <footer>
-    <span>House ERV Dashboard | Drag blocks by their handle, resize from the corner, stored in this browser</span>
+    <span>House ERV Dashboard | Drag blocks by their handle, resize from the corner; layout preferences are stored in this browser</span>
     <button id="layout-reset" class="btn btn-secondary btn-small"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M13,3A9,9 0 0,0 4,12H1L4.89,15.89L4.96,16.03L9,12H6A7,7 0 0,1 13,5A7,7 0 0,1 20,12A7,7 0 0,1 13,19C11.07,19 9.32,18.21 8.06,16.94L6.64,18.36C8.27,20 10.5,21 13,21A9,9 0 0,0 22,12A9,9 0 0,0 13,3Z"/></svg> Reset Layout</button>
   </footer>
 </div>
@@ -477,7 +489,7 @@ function safeGetObject(key) {
   catch (e) { return {}; }
 }
 
-let trends = [], filterLog = [], currentMinuteBucket = null, updateTimer = null, hass = null;
+let trends = [], filterLog = [], currentMinuteBucket = null, updateTimer = null, historyTimer = null, hass = null;
 
 
 /* ==================== ENTITY RESOLUTION ==================== */
@@ -596,10 +608,13 @@ async function initDashboard() {
   step('controls', initControls);
   step('debug', initDebug);
   step('flow', initFlow);
-  step('trends', loadTrends);
   step('filterLog', loadFilterLog);
   try { await resolveRoles(); } catch (e) { errors.push('discovery: ' + e.message); console.error(e); }
   try { await loadHistoryTrends(); } catch (e) { console.warn('ERV: history load failed', e); }
+  if (historyTimer) clearInterval(historyTimer);
+  historyTimer = setInterval(() => {
+    loadHistoryTrends().catch(err => console.warn('ERV: history refresh failed', err));
+  }, CONFIG.historyRefreshInterval);
   const foundCount = Object.values(roles).filter(Boolean).length;
   if (hass && foundCount === 0) {
     const notice = ROOT.getElementById('ha-notice');
@@ -1033,11 +1048,31 @@ function resetLayout() {
 }
 
 /* ==================== TRENDS ==================== */
-const CONFIG = { updateInterval: 2000, trendsMaxPoints: 360,
-  trendsKey: 'erv_ha_trends', filterLogKey: 'erv_ha_filter_log', themeKey: 'erv_ha_theme',
+const CONFIG = { updateInterval: 2000, trendsMaxPoints: 360, historyRefreshInterval: 300000,
+  filterLogKey: 'erv_ha_filter_log', themeKey: 'erv_ha_theme',
   layoutSectionsKey: 'erv_ha_layout_sections', layoutMetricsKey: 'erv_ha_layout_metrics' };
 
-function loadTrends() { trends = safeGetArray(CONFIG.trendsKey); }
+function historyEntityStates(response, entityId, index) {
+  if (!response) return [];
+  if (Array.isArray(response)) {
+    const entry = response[index];
+    if (Array.isArray(entry)) return entry;
+    return response.filter(item => item && !Array.isArray(item) && item.entity_id === entityId);
+  }
+  const result = response.result && typeof response.result === 'object' ? response.result : response;
+  if (Array.isArray(result)) return historyEntityStates(result, entityId, index);
+  return result[entityId] || [];
+}
+
+function historyTimestamp(state) {
+  const raw = state.last_changed || state.last_updated || state.lc || state.lu;
+  if (typeof raw === 'number' || (typeof raw === 'string' && /^\d+$/.test(raw))) {
+    const value = Number(raw);
+    return value < 100000000000 ? value * 1000 : value;
+  }
+  const value = new Date(raw).getTime();
+  return isNaN(value) ? null : value;
+}
 
 async function loadHistoryTrends() {
   if (!hass) return;
@@ -1045,14 +1080,23 @@ async function loadHistoryTrends() {
   const callWS = typeof hass.callWS === 'function'
     ? (msg) => hass.callWS(msg)
     : (hass.connection ? (msg) => hass.connection.sendMessage(msg) : null);
-  if (!callWS) return;
+  if (!callWS) {
+    if (hint) hint.textContent = 'HA history unavailable (live updates only)';
+    return;
+  }
   const specs = [
-    { key: 'cfm', id: roles.total_cfm },
-    { key: 'tempIn', id: roles.temp_intake },
-    { key: 'tempEx', id: roles.temp_exhaust },
-    { key: 'power', id: roles.power },
+    { key: 'cfm', id: roles.total_cfm || ENT.total_cfm },
+    { key: 'tempIn', id: roles.temp_intake || ENT.temp_intake },
+    { key: 'tempEx', id: roles.temp_exhaust || ENT.temp_exhaust },
+    { key: 'power', id: roles.power || ENT.power },
   ].filter(s => s.id && hass.states[s.id]);
-  if (!specs.length) return;
+  if (!specs.length) {
+    trends = [];
+    currentMinuteBucket = null;
+    if (hint) hint.textContent = 'No trend entities matched';
+    drawAllCharts();
+    return;
+  }
   const end = new Date();
   const start = new Date(end.getTime() - 6 * 3600 * 1000);
   let res;
@@ -1068,17 +1112,21 @@ async function loadHistoryTrends() {
       no_attributes: true,
     });
   } catch (e) {
-    if (hint) hint.textContent = 'HA history unavailable (local only)';
+    if (hint) hint.textContent = trends.length
+      ? 'HA history unavailable; showing last HA history'
+      : 'HA history unavailable (live updates only)';
     throw e;
   }
   const statesByEntity = res || {};
   const buckets = new Map();
-  specs.forEach(s => {
-    const states = Array.isArray(statesByEntity) ? statesByEntity : (statesByEntity[s.id] || []);
+  specs.forEach((s, index) => {
+    const states = historyEntityStates(statesByEntity, s.id, index);
+    if (!Array.isArray(states)) return;
     states.forEach(st => {
-      const t = new Date(st.last_changed || st.last_updated || st.lc || st.lu).getTime();
+      if (!st || typeof st !== 'object') return;
+      const t = historyTimestamp(st);
       const v = parseFloat(st.state !== undefined ? st.state : st.s);
-      if (isNaN(t) || isNaN(v)) return;
+      if (t === null || isNaN(t) || isNaN(v)) return;
       const minute = Math.floor(t / 60000);
       if (!buckets.has(minute)) buckets.set(minute, { t: minute * 60000, sums: {}, counts: {} });
       const b = buckets.get(minute);
@@ -1094,12 +1142,14 @@ async function loadHistoryTrends() {
     return p;
   }).sort((a, b) => a.t - b.t);
   if (!points.length) {
-    if (hint) hint.textContent = 'No HA history found (local only)';
+    trends = [];
+    currentMinuteBucket = null;
+    if (hint) hint.textContent = 'No HA history found (live updates only)';
+    drawAllCharts();
     return;
   }
   trends = points.slice(-CONFIG.trendsMaxPoints);
-  currentMinuteBucket = trends.length ? Math.floor(trends[trends.length - 1].t / 60000) : null;
-  safeSet(CONFIG.trendsKey, JSON.stringify(trends));
+  currentMinuteBucket = Math.floor(trends[trends.length - 1].t / 60000);
   console.info(`ERV: loaded ${trends.length} trend points from Home Assistant history`);
   if (hint) hint.textContent = `~6h, 1-min averages, HA history (${trends.length} pts)`;
   drawAllCharts();
@@ -1112,7 +1162,6 @@ function recordTrendPoint() {
   else {
     currentMinuteBucket = minute; trends.push(point);
     if (trends.length > CONFIG.trendsMaxPoints) trends = trends.slice(-CONFIG.trendsMaxPoints);
-    safeSet(CONFIG.trendsKey, JSON.stringify(trends));
   }
 }
 function drawAllCharts() {
@@ -1189,6 +1238,7 @@ function notify(message, type = 'info') {
 
 window.addEventListener('beforeunload', () => {
   if (updateTimer) clearInterval(updateTimer);
+  if (historyTimer) clearInterval(historyTimer);
   if (flow.rafId) cancelAnimationFrame(flow.rafId);
 });
 

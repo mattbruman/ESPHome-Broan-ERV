@@ -73,12 +73,12 @@ If Developer Tools → States shows different IDs, edit the `ENT` map in `erv-da
 - **HACS card**: the dashboard is embedded directly in `erv-dashboard-card.js`. It receives the `hass` object straight from Home Assistant — no iframe, no external file paths, nothing to 404.
 - **Data**: every 2 seconds it reads entity states from `hass.states`. The standalone HTML version (iframe option) reads them through the same-origin `home-assistant` element instead.
 - **Controls**: fan mode, fan speed, humidity control/setpoint, filter reset, boost, and counter reset call Home Assistant services (`select.select_option`, `number.set_value`, `switch.turn_on/off`, `button.press`) through `hass.callService`.
-- **Trends & filter prediction**: stored in the browser's `localStorage`.
+- **Trends**: loaded from Home Assistant's recorder history and refreshed periodically; live updates are kept in memory only. Filter prediction and layout preferences use the browser's `localStorage`.
 - **The HACS card must be added to a Home Assistant dashboard** to receive `hass`. The standalone HTML page also expects to be framed inside Home Assistant.
 
 ## Notes
 
-- **Responsive layout**: the dashboard adapts to phone, tablet, and desktop widths; the container is capped for large screens, panels stack on narrow screens, and the on-image labels scale with the image size.
+- **Responsive layout**: the dashboard adapts to the card's actual width, not just the browser window; panels stack in embedded or narrow cards, the container is capped for large screens, and the on-image labels scale with the image size.
 - The dashboard is fault-tolerant: if a browser feature (e.g. storage) is unavailable, initialization continues and any warnings are shown in a notice bar inside the card.
 - The page loads the Material Design Icons font from a CDN; an internet connection is needed for icons (all other functionality works offline).
 - If your ESPHome entity IDs differ, only the `ENT` map needs editing — everything else works as-is.
