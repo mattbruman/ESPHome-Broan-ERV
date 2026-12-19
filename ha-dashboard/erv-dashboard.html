@@ -60,13 +60,20 @@ header h1 { font-size:1.3em; display:flex; align-items:center; gap:10px; color:v
 .ha-notice { display:none; padding:12px 16px; margin-bottom:14px; border-radius:10px;
   background:var(--error); color:#fff; font-size:0.9em; }
 
-/* ==================== BOARD (move + resize any block) ==================== */
-.board { display:grid; grid-template-columns:repeat(12,1fr); gap:12px; align-items:start; }
-.board > .block { position:relative; min-width:0; }
+/* ==================== BOARD (two columns, drag + resize) ==================== */
+.board { display:flex; gap:12px; align-items:flex-start; --left-w:60%; }
+.column { display:flex; flex-direction:column; gap:12px; min-width:0; }
+.column[data-column="left"] { flex:0 0 var(--left-w); }
+.column[data-column="right"] { flex:1 1 0; }
+.column > .block { position:relative; min-width:0; width:100%; }
+.col-splitter { flex:0 0 8px; align-self:stretch; cursor:col-resize; position:relative; }
+.col-splitter::after { content:""; position:absolute; left:3px; top:0; bottom:0; width:2px;
+  background:var(--border); border-radius:2px; }
+.col-splitter:hover::after { background:var(--accent); }
 .block-handle { position:absolute; top:6px; left:6px; width:18px; height:18px; cursor:grab;
-  opacity:0; transition:opacity 0.2s; z-index:6; color:var(--text-dim); }
+  opacity:0.35; transition:opacity 0.2s; z-index:6; color:var(--text-dim); }
 .block-handle .dash-icon { width:18px; height:18px; }
-.block:hover > .block-handle { opacity:0.8; }
+.block:hover > .block-handle { opacity:0.9; }
 .block.dragging { opacity:0.4; }
 .resize-handle { position:absolute; right:2px; bottom:2px; width:18px; height:18px;
   cursor:nwse-resize; z-index:6; }
@@ -171,7 +178,9 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
 #debug-content p { font-size:0.85em; opacity:0.8; margin-bottom:8px; }
 
 @media (max-width:1024px){
-  .board > .block { grid-column:span 12 !important; }
+  .board { flex-direction:column; }
+  .col-splitter { display:none; }
+  .column, .column[data-column="left"] { flex:1 1 auto; width:100%; }
 }
 @media (max-width:768px){
   header{flex-direction:column;gap:10px}
@@ -199,25 +208,26 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
   </header>
 
   <div class="board" id="board">
-    <div class="block erv-visualization" data-block="image">
+    <div class="column" id="column-left" data-column="left">
+<div class="block erv-visualization" data-block="image">
       <div class="image-container">
         <img src="erv-cutaway-transparent.webp" alt="ERV Cutaway" class="erv-image">
         <svg class="airflow-overlay" viewBox="0 0 960 540" preserveAspectRatio="none">
           <defs>
-            <path id="supplyCurve" d="M 0 160 C 330 160 630 380 960 380" fill="none"/>
-            <path id="exhaustCurve" d="M 960 160 C 630 160 330 380 0 380" fill="none"/>
+            <path id="supplyCurve" d="M 0 165 C 320 165 640 316 960 316" fill="none"/>
+            <path id="exhaustCurve" d="M 960 131 C 640 131 320 342 0 342" fill="none"/>
           </defs>
           <g class="airflow-path" id="supply-path">
-            <path class="flow-arrow supply-arrow" d="M-10,-7 L10,0 L-10,7 L-5,0 Z"><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="0s"><mpath href="#supplyCurve"/></animateMotion></path>
-            <path class="flow-arrow supply-arrow" d="M-10,-7 L10,0 L-10,7 L-5,0 Z"><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="1s"><mpath href="#supplyCurve"/></animateMotion></path>
-            <path class="flow-arrow supply-arrow" d="M-10,-7 L10,0 L-10,7 L-5,0 Z"><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="2s"><mpath href="#supplyCurve"/></animateMotion></path>
-            <path class="flow-arrow supply-arrow" d="M-10,-7 L10,0 L-10,7 L-5,0 Z"><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="3s"><mpath href="#supplyCurve"/></animateMotion></path>
+            <path class="flow-arrow supply-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"><animate attributeName="fill" values="#42a5f5;#ffa726" dur="4s" repeatCount="indefinite" begin="0s"/><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="0s"><mpath href="#supply"/></animateMotion></path>
+            <path class="flow-arrow supply-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"><animate attributeName="fill" values="#42a5f5;#ffa726" dur="4s" repeatCount="indefinite" begin="1s"/><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="1s"><mpath href="#supply"/></animateMotion></path>
+            <path class="flow-arrow supply-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"><animate attributeName="fill" values="#42a5f5;#ffa726" dur="4s" repeatCount="indefinite" begin="2s"/><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="2s"><mpath href="#supply"/></animateMotion></path>
+            <path class="flow-arrow supply-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"><animate attributeName="fill" values="#42a5f5;#ffa726" dur="4s" repeatCount="indefinite" begin="3s"/><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="3s"><mpath href="#supply"/></animateMotion></path>
           </g>
           <g class="airflow-path" id="exhaust-path">
-            <path class="flow-arrow exhaust-arrow" d="M-10,-7 L10,0 L-10,7 L-5,0 Z"><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="0s"><mpath href="#exhaustCurve"/></animateMotion></path>
-            <path class="flow-arrow exhaust-arrow" d="M-10,-7 L10,0 L-10,7 L-5,0 Z"><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="1s"><mpath href="#exhaustCurve"/></animateMotion></path>
-            <path class="flow-arrow exhaust-arrow" d="M-10,-7 L10,0 L-10,7 L-5,0 Z"><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="2s"><mpath href="#exhaustCurve"/></animateMotion></path>
-            <path class="flow-arrow exhaust-arrow" d="M-10,-7 L10,0 L-10,7 L-5,0 Z"><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="3s"><mpath href="#exhaustCurve"/></animateMotion></path>
+            <path class="flow-arrow exhaust-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"><animate attributeName="fill" values="#ffa726;#42a5f5" dur="4s" repeatCount="indefinite" begin="0s"/><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="0s"><mpath href="#exhaust"/></animateMotion></path>
+            <path class="flow-arrow exhaust-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"><animate attributeName="fill" values="#ffa726;#42a5f5" dur="4s" repeatCount="indefinite" begin="1s"/><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="1s"><mpath href="#exhaust"/></animateMotion></path>
+            <path class="flow-arrow exhaust-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"><animate attributeName="fill" values="#ffa726;#42a5f5" dur="4s" repeatCount="indefinite" begin="2s"/><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="2s"><mpath href="#exhaust"/></animateMotion></path>
+            <path class="flow-arrow exhaust-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"><animate attributeName="fill" values="#ffa726;#42a5f5" dur="4s" repeatCount="indefinite" begin="3s"/><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="3s"><mpath href="#exhaust"/></animateMotion></path>
           </g>
         </svg>
         <div class="sensor-label supply-label">
@@ -238,8 +248,35 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
         <div class="efficiency-badge"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M17,8C8,10 5.9,16.17 3.82,21.34L5.71,22L6.66,19.7C7.14,19.87 7.64,20 8,20C19,20 22,3 22,3C21,5 14,5.25 9,6.25C4,7.25 2,11.5 2,13.5C2,15.5 3.75,17.25 3.75,17.25C7,8 17,8 17,8Z"/></svg><span>Heat Reclaim <span id="heat-efficiency">--</span>%</span></div>
       </div>
     </div>
-
-    <div class="block panel-section" data-block="metrics" id="section-metrics">
+<div class="block panel-section" data-block="controls" id="section-controls">
+      <h2><svg class="dash-icon" viewBox="0 0 24 24"><path d="M3,17V19H9V17H3M3,5V7H13V5H3M13,21V19H21V17H13V15H11V21H13M7,9V11H3V13H7V15H9V9H7M21,13V11H11V13H21M15,9H17V7H21V5H17V3H15V9Z"/></svg> Controls</h2>
+      <div class="control-group"><label>Fan Mode</label>
+        <select id="fan-mode" class="control-select">
+          <option value="off">Off</option><option value="min">Min</option><option value="max">Max</option>
+          <option value="manual">Manual</option><option value="auto">Auto</option>
+          <option value="int">Intermittent</option><option value="humidity">Humidity</option><option value="turbo">Turbo</option>
+        </select></div>
+      <div class="control-group"><label>Fan Speed: <span id="fan-speed-value">--</span>%</label>
+        <input type="range" id="fan-speed" class="control-slider" min="0" max="100" value="50"></div>
+      <div class="control-group"><label class="toggle-label">
+        <input type="checkbox" id="humidity-control" class="toggle-input"><span class="toggle-slider"></span>
+        Humidity Control</label></div>
+      <div class="control-group" id="humidity-setpoint-group" style="display:none">
+        <label>Humidity Setpoint: <span id="humidity-setpoint-value">--</span>%</label>
+        <input type="range" id="humidity-setpoint" class="control-slider" min="30" max="55" value="45"></div>
+      <button id="filter-reset-btn" class="btn btn-warning"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M14.76,20.83L17.6,18L14.76,15.17L16.17,13.76L19,16.57L21.83,13.76L23.24,15.17L20.43,18L23.24,20.83L21.83,22.24L19,19.4L16.17,22.24L14.76,20.83M12,12V19.88C12.04,20.18 11.94,20.5 11.71,20.71C11.32,21.1 10.69,21.1 10.3,20.71L8.29,18.7C8.06,18.47 7.96,18.16 8,17.87V12H7.97L2.21,4.62C1.87,4.19 1.95,3.56 2.38,3.22C2.57,3.08 2.78,3 3,3V3H17V3C17.22,3 17.43,3.08 17.62,3.22C18.05,3.56 18.13,4.19 17.79,4.62L12.03,12H12Z"/></svg> Reset Filter</button>
+      <button id="boost-btn" class="btn btn-boost"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M13 19C13 17.59 13.5 16.3 14.3 15.28C14.17 14.97 14.03 14.65 13.86 14.34C14.26 14 14.57 13.59 14.77 13.11C15.26 13.21 15.78 13.39 16.25 13.67C17.07 13.25 18 13 19 13C20.05 13 21.03 13.27 21.89 13.74C21.95 13.37 22 12.96 22 12.5C22 8.92 18.03 8.13 14.33 10.13C14 9.73 13.59 9.42 13.11 9.22C13.3 8.29 13.74 7.24 14.73 6.75C17.09 5.57 17 2 12.5 2C8.93 2 8.14 5.96 10.13 9.65C9.72 9.97 9.4 10.39 9.21 10.87C8.28 10.68 7.23 10.25 6.73 9.26C5.56 6.89 2 7 2 11.5C2 15.07 5.95 15.85 9.64 13.87C9.96 14.27 10.39 14.59 10.88 14.79C10.68 15.71 10.24 16.75 9.26 17.24C6.9 18.42 7 22 11.5 22C12.31 22 13 21.78 13.5 21.41C13.19 20.67 13 19.86 13 19M12 13C11.43 13 11 12.55 11 12S11.43 11 12 11C12.54 11 13 11.45 13 12S12.54 13 12 13M20 15V18H23V20H20V23H18V20H15V18H18V15H20Z"/></svg> Boost (30 min)</button>
+    </div>
+<div class="block panel-section" data-block="filter" id="section-filter">
+      <h2><svg class="dash-icon" viewBox="0 0 24 24"><path d="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,16A1,1 0 0,1 2,15A1,1 0 0,1 3,14C3.82,14 4.47,14.08 5,14.21V12.3C4.54,12.12 3.95,12 3,12A1,1 0 0,1 2,11A1,1 0 0,1 3,10C3.82,10 4.47,10.08 5,10.21V8.3C4.54,8.12 3.95,8 3,8A1,1 0 0,1 2,7A1,1 0 0,1 3,6C3.82,6 4.47,6.08 5,6.21V4A2,2 0 0,1 7,2H17A2,2 0 0,1 19,4V6.16C20.78,6.47 21.54,7.13 21.71,7.29C22.1,7.68 22.1,8.32 21.71,8.71C21.32,9.1 20.8,9.09 20.29,8.71V8.71C20.29,8.71 19.25,8 17,8C15.74,8 14.91,8.41 13.95,8.9C12.91,9.41 11.74,10 10,10C9.64,10 9.31,10 9,9.96V7.95C9.3,8 9.63,8 10,8C11.26,8 12.09,7.59 13.05,7.11C14.09,6.59 15.27,6 17,6V4H7V20H17V18C18.5,18 18.97,18.29 19,18.31M17,10C15.27,10 14.09,10.59 13.05,11.11C12.09,11.59 11.26,12 10,12C9.63,12 9.3,12 9,11.95V13.96C9.31,14 9.64,14 10,14C11.74,14 12.91,13.41 13.95,12.9C14.91,12.42 15.74,12 17,12C19.25,12 20.29,12.71 20.29,12.71V12.71C20.8,13.1 21.32,13.1 21.71,12.71C22.1,12.32 22.1,11.69 21.71,11.29C21.5,11.08 20.25,10 17,10M17,14C15.27,14 14.09,14.59 13.05,15.11C12.09,15.59 11.26,16 10,16C9.63,16 9.3,16 9,15.95V17.96C9.31,18 9.64,18 10,18C11.74,18 12.91,17.41 13.95,16.9C14.91,16.42 15.74,16 17,16C19.25,16 20.29,16.71 20.29,16.71V16.71C20.8,17.1 21.32,17.1 21.71,16.71C22.1,16.32 22.1,15.69 21.71,15.29C21.5,15.08 20.25,14 17,14Z"/></svg> Filter</h2>
+      <div class="filter-bar"><div class="filter-bar-fill" id="filter-bar-fill"></div></div>
+      <div class="filter-info"><span id="filter-percentage">--</span>% remaining (<span id="filter-days">--</span> days) | <span id="filter-status">--</span></div>
+      <div class="filter-prediction"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M15,13H16.5V15.82L18.94,17.23L18.19,18.53L15,16.69V13M19,8H5V19H9.67C9.24,18.09 9,17.07 9,16A7,7 0 0,1 16,9C17.07,9 18.09,9.24 19,9.67V8M5,21C3.89,21 3,20.1 3,19V5C3,3.89 3.89,3 5,3H6V1H8V3H16V1H18V3H19A2,2 0 0,1 21,5V11.1C22.24,12.36 23,14.09 23,16A7,7 0 0,1 16,23C14.09,23 12.36,22.24 11.1,21H5M16,11.15A4.85,4.85 0 0,0 11.15,16C11.15,18.68 13.32,20.85 16,20.85A4.85,4.85 0 0,0 20.85,16C20.85,13.32 18.68,11.15 16,11.15Z"/></svg> Predicted replacement: <span id="filter-prediction">Collecting data...</span></div>
+    </div>
+    </div>
+    <div class="col-splitter" id="col-splitter" title="Drag to resize columns"></div>
+    <div class="column" id="column-right" data-column="right">
+<div class="block panel-section" data-block="metrics" id="section-metrics">
       <h2><svg class="dash-icon" viewBox="0 0 24 24"><path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12C20,14.4 19,16.5 17.3,18C15.9,16.7 14,16 12,16C10,16 8.2,16.7 6.7,18C5,16.5 4,14.4 4,12A8,8 0 0,1 12,4M14,5.89C13.62,5.9 13.26,6.15 13.1,6.54L11.81,9.77L11.71,10C11,10.13 10.41,10.6 10.14,11.26C9.73,12.29 10.23,13.45 11.26,13.86C12.29,14.27 13.45,13.77 13.86,12.74C14.12,12.08 14,11.32 13.57,10.76L13.67,10.5L14.96,7.29L14.97,7.26C15.17,6.75 14.92,6.17 14.41,5.96C14.28,5.91 14.15,5.89 14,5.89M10,6A1,1 0 0,0 9,7A1,1 0 0,0 10,8A1,1 0 0,0 11,7A1,1 0 0,0 10,6M7,9A1,1 0 0,0 6,10A1,1 0 0,0 7,11A1,1 0 0,0 8,10A1,1 0 0,0 7,9M17,9A1,1 0 0,0 16,10A1,1 0 0,0 17,11A1,1 0 0,0 18,10A1,1 0 0,0 17,9Z"/></svg> Live Metrics</h2>
       <div class="metrics-grid" id="metrics-grid">
         <div class="metric-card" id="metric-power">
@@ -259,28 +296,7 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
           <div><div class="metric-value"><span id="wifi-signal">--</span> dB</div><div class="metric-label">WiFi Signal</div></div></div>
       </div>
     </div>
-
-    <div class="block panel-section" data-block="controls" id="section-controls">
-      <h2><svg class="dash-icon" viewBox="0 0 24 24"><path d="M3,17V19H9V17H3M3,5V7H13V5H3M13,21V19H21V17H13V15H11V21H13M7,9V11H3V13H7V15H9V9H7M21,13V11H11V13H21M15,9H17V7H21V5H17V3H15V9Z"/></svg> Controls</h2>
-      <div class="control-group"><label>Fan Mode</label>
-        <select id="fan-mode" class="control-select">
-          <option value="off">Off</option><option value="min">Min</option><option value="max">Max</option>
-          <option value="manual">Manual</option><option value="auto">Auto</option>
-          <option value="int">Intermittent</option><option value="humidity">Humidity</option><option value="turbo">Turbo</option>
-        </select></div>
-      <div class="control-group"><label>Fan Speed: <span id="fan-speed-value">--</span>%</label>
-        <input type="range" id="fan-speed" class="control-slider" min="0" max="100" value="50"></div>
-      <div class="control-group"><label class="toggle-label">
-        <input type="checkbox" id="humidity-control" class="toggle-input"><span class="toggle-slider"></span>
-        Humidity Control</label></div>
-      <div class="control-group" id="humidity-setpoint-group" style="display:none">
-        <label>Humidity Setpoint: <span id="humidity-setpoint-value">--</span>%</label>
-        <input type="range" id="humidity-setpoint" class="control-slider" min="30" max="55" value="45"></div>
-      <button id="filter-reset-btn" class="btn btn-warning"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M14.76,20.83L17.6,18L14.76,15.17L16.17,13.76L19,16.57L21.83,13.76L23.24,15.17L20.43,18L23.24,20.83L21.83,22.24L19,19.4L16.17,22.24L14.76,20.83M12,12V19.88C12.04,20.18 11.94,20.5 11.71,20.71C11.32,21.1 10.69,21.1 10.3,20.71L8.29,18.7C8.06,18.47 7.96,18.16 8,17.87V12H7.97L2.21,4.62C1.87,4.19 1.95,3.56 2.38,3.22C2.57,3.08 2.78,3 3,3V3H17V3C17.22,3 17.43,3.08 17.62,3.22C18.05,3.56 18.13,4.19 17.79,4.62L12.03,12H12Z"/></svg> Reset Filter</button>
-      <button id="boost-btn" class="btn btn-boost"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M13 19C13 17.59 13.5 16.3 14.3 15.28C14.17 14.97 14.03 14.65 13.86 14.34C14.26 14 14.57 13.59 14.77 13.11C15.26 13.21 15.78 13.39 16.25 13.67C17.07 13.25 18 13 19 13C20.05 13 21.03 13.27 21.89 13.74C21.95 13.37 22 12.96 22 12.5C22 8.92 18.03 8.13 14.33 10.13C14 9.73 13.59 9.42 13.11 9.22C13.3 8.29 13.74 7.24 14.73 6.75C17.09 5.57 17 2 12.5 2C8.93 2 8.14 5.96 10.13 9.65C9.72 9.97 9.4 10.39 9.21 10.87C8.28 10.68 7.23 10.25 6.73 9.26C5.56 6.89 2 7 2 11.5C2 15.07 5.95 15.85 9.64 13.87C9.96 14.27 10.39 14.59 10.88 14.79C10.68 15.71 10.24 16.75 9.26 17.24C6.9 18.42 7 22 11.5 22C12.31 22 13 21.78 13.5 21.41C13.19 20.67 13 19.86 13 19M12 13C11.43 13 11 12.55 11 12S11.43 11 12 11C12.54 11 13 11.45 13 12S12.54 13 12 13M20 15V18H23V20H20V23H18V20H15V18H18V15H20Z"/></svg> Boost (30 min)</button>
-    </div>
-
-    <div class="block panel-section trends-section" data-block="trends">
+<div class="block panel-section trends-section" data-block="trends">
       <h2><svg class="dash-icon" viewBox="0 0 24 24"><path d="M3,14L3.5,14.07L8.07,9.5C7.89,8.85 8.06,8.11 8.59,7.59C9.37,6.8 10.63,6.8 11.41,7.59C11.94,8.11 12.11,8.85 11.93,9.5L14.5,12.07L15,12C15.18,12 15.35,12 15.5,12.07L19.07,8.5C19,8.35 19,8.18 19,8A2,2 0 0,1 21,6A2,2 0 0,1 23,8A2,2 0 0,1 21,10C20.82,10 20.65,10 20.5,9.93L16.93,13.5C17,13.65 17,13.82 17,14A2,2 0 0,1 15,16A2,2 0 0,1 13,14L13.07,13.5L10.5,10.93C10.18,11 9.82,11 9.5,10.93L4.93,15.5L5,16A2,2 0 0,1 3,18A2,2 0 0,1 1,16A2,2 0 0,1 3,14Z"/></svg> Trends <span class="hint">~6h, 1-min averages, stored in this browser</span></h2>
       <div class="charts-grid">
         <div class="chart-box"><div class="chart-title">Airflow (CFM)</div><canvas id="chart-cfm" width="340" height="140"></canvas></div>
@@ -288,15 +304,7 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
         <div class="chart-box"><div class="chart-title">Power (W)</div><canvas id="chart-power" width="340" height="140"></canvas></div>
       </div>
     </div>
-
-    <div class="block panel-section" data-block="filter" id="section-filter">
-      <h2><svg class="dash-icon" viewBox="0 0 24 24"><path d="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,16A1,1 0 0,1 2,15A1,1 0 0,1 3,14C3.82,14 4.47,14.08 5,14.21V12.3C4.54,12.12 3.95,12 3,12A1,1 0 0,1 2,11A1,1 0 0,1 3,10C3.82,10 4.47,10.08 5,10.21V8.3C4.54,8.12 3.95,8 3,8A1,1 0 0,1 2,7A1,1 0 0,1 3,6C3.82,6 4.47,6.08 5,6.21V4A2,2 0 0,1 7,2H17A2,2 0 0,1 19,4V6.16C20.78,6.47 21.54,7.13 21.71,7.29C22.1,7.68 22.1,8.32 21.71,8.71C21.32,9.1 20.8,9.09 20.29,8.71V8.71C20.29,8.71 19.25,8 17,8C15.74,8 14.91,8.41 13.95,8.9C12.91,9.41 11.74,10 10,10C9.64,10 9.31,10 9,9.96V7.95C9.3,8 9.63,8 10,8C11.26,8 12.09,7.59 13.05,7.11C14.09,6.59 15.27,6 17,6V4H7V20H17V18C18.5,18 18.97,18.29 19,18.31M17,10C15.27,10 14.09,10.59 13.05,11.11C12.09,11.59 11.26,12 10,12C9.63,12 9.3,12 9,11.95V13.96C9.31,14 9.64,14 10,14C11.74,14 12.91,13.41 13.95,12.9C14.91,12.42 15.74,12 17,12C19.25,12 20.29,12.71 20.29,12.71V12.71C20.8,13.1 21.32,13.1 21.71,12.71C22.1,12.32 22.1,11.69 21.71,11.29C21.5,11.08 20.25,10 17,10M17,14C15.27,14 14.09,14.59 13.05,15.11C12.09,15.59 11.26,16 10,16C9.63,16 9.3,16 9,15.95V17.96C9.31,18 9.64,18 10,18C11.74,18 12.91,17.41 13.95,16.9C14.91,16.42 15.74,16 17,16C19.25,16 20.29,16.71 20.29,16.71V16.71C20.8,17.1 21.32,17.1 21.71,16.71C22.1,16.32 22.1,15.69 21.71,15.29C21.5,15.08 20.25,14 17,14Z"/></svg> Filter</h2>
-      <div class="filter-bar"><div class="filter-bar-fill" id="filter-bar-fill"></div></div>
-      <div class="filter-info"><span id="filter-percentage">--</span>% remaining (<span id="filter-days">--</span> days) | <span id="filter-status">--</span></div>
-      <div class="filter-prediction"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M15,13H16.5V15.82L18.94,17.23L18.19,18.53L15,16.69V13M19,8H5V19H9.67C9.24,18.09 9,17.07 9,16A7,7 0 0,1 16,9C17.07,9 18.09,9.24 19,9.67V8M5,21C3.89,21 3,20.1 3,19V5C3,3.89 3.89,3 5,3H6V1H8V3H16V1H18V3H19A2,2 0 0,1 21,5V11.1C22.24,12.36 23,14.09 23,16A7,7 0 0,1 16,23C14.09,23 12.36,22.24 11.1,21H5M16,11.15A4.85,4.85 0 0,0 11.15,16C11.15,18.68 13.32,20.85 16,20.85A4.85,4.85 0 0,0 20.85,16C20.85,13.32 18.68,11.15 16,11.15Z"/></svg> Predicted replacement: <span id="filter-prediction">Collecting data...</span></div>
-    </div>
-
-    <div class="block panel-section" data-block="diagnostics" id="section-diagnostics">
+<div class="block panel-section" data-block="diagnostics" id="section-diagnostics">
       <h2><svg class="dash-icon" viewBox="0 0 24 24"><path d="M19,8C19.56,8 20,8.43 20,9A1,1 0 0,1 19,10C18.43,10 18,9.55 18,9C18,8.43 18.43,8 19,8M2,2V11C2,13.96 4.19,16.5 7.14,16.91C7.76,19.92 10.42,22 13.5,22A6.5,6.5 0 0,0 20,15.5V11.81C21.16,11.39 22,10.29 22,9A3,3 0 0,0 19,6A3,3 0 0,0 16,9C16,10.29 16.84,11.4 18,11.81V15.41C18,17.91 16,19.91 13.5,19.91C11.5,19.91 9.82,18.7 9.22,16.9C12,16.3 14,13.8 14,11V2H10V5H12V11A4,4 0 0,1 8,15A4,4 0 0,1 4,11V5H6V2H2Z"/></svg> Diagnostics</h2>
       <div class="info-list">
         <div class="info-item"><span class="info-label">Overall:</span><span class="info-value" id="diagnostic-status">--</span></div>
@@ -307,8 +315,7 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
         <div class="info-item"><span class="info-label">Fault / Warning:</span><span class="info-value"><span id="fault-status">--</span> / <span id="warning-status">--</span></span></div>
       </div>
     </div>
-
-    <div class="block panel-section" data-block="runtime" id="section-runtime">
+<div class="block panel-section" data-block="runtime" id="section-runtime">
       <h2><svg class="dash-icon" viewBox="0 0 24 24"><path d="M19.03 7.39L20.45 5.97C20 5.46 19.55 5 19.04 4.56L17.62 6C16.07 4.74 14.12 4 12 4C7.03 4 3 8.03 3 13S7.03 22 12 22C17 22 21 17.97 21 13C21 10.88 20.26 8.93 19.03 7.39M13 14H11V7H13V14M15 1H9V3H15V1Z"/></svg> Runtime</h2>
       <div class="info-list">
         <div class="info-item"><span class="info-label">Total:</span><span class="info-value"><span id="run-total">--</span> h</span></div>
@@ -319,14 +326,14 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
       </div>
       <button id="reset-counters-btn" class="btn btn-secondary"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"/></svg> Reset Counters</button>
     </div>
-
-    <div class="block panel-section" data-block="system" id="section-system">
+<div class="block panel-section" data-block="system" id="section-system">
       <h2><svg class="dash-icon" viewBox="0 0 24 24"><path d="M13,9H11V7H13M13,17H11V11H13M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"/></svg> System</h2>
       <div class="info-list">
         <div class="info-item"><span class="info-label">Model:</span><span class="info-value" id="erv-model">--</span></div>
         <div class="info-item"><span class="info-label">Firmware:</span><span class="info-value" id="erv-firmware">--</span></div>
         <div class="info-item"><span class="info-label">Active Mode:</span><span class="info-value" id="active-mode">--</span></div>
       </div>
+    </div>
     </div>
   </div>
 
@@ -685,8 +692,15 @@ function updateERVStatus(running) {
 function updateFlowSpeed() {
   const cfm = num('total_cfm') || num('supply_cfm') || num('exhaust_cfm') || 0;
   const dur = Math.max(0.6, Math.min(10, 800 / Math.max(cfm, 1))).toFixed(2) + 's';
-  ROOT.querySelectorAll('#supply-path animateMotion, #exhaust-path animateMotion')
+  const styles = getComputedStyle(THEME_ROOT);
+  const supply = styles.getPropertyValue('--supply').trim() || '#42a5f5';
+  const exhaust = styles.getPropertyValue('--exhaust').trim() || '#ffa726';
+  ROOT.querySelectorAll('#supply-path animateMotion, #exhaust-path animateMotion, #supply-path animate, #exhaust-path animate')
     .forEach(am => am.setAttribute('dur', dur));
+  ROOT.querySelectorAll('#supply-path animate[attributeName="fill"]')
+    .forEach(a => a.setAttribute('values', supply + ';' + exhaust));
+  ROOT.querySelectorAll('#exhaust-path animate[attributeName="fill"]')
+    .forEach(a => a.setAttribute('values', exhaust + ';' + supply));
 }
 
 function syncControls() {
@@ -788,18 +802,20 @@ function renderDebug() {
     ` | Tip: if a value shows -- even though its entity is listed, that entity is unavailable on the device.</p>` + rows;
 }
 
-/* ==================== BOARD LAYOUT (drag anywhere + resize) ==================== */
-const BOARD_ORDER_KEY = 'erv_ha_board_order';
-const BOARD_SPANS_KEY = 'erv_ha_board_spans';
-const DEFAULT_ORDER = ['image', 'metrics', 'controls', 'trends', 'filter', 'diagnostics', 'runtime', 'system'];
-const DEFAULT_SPANS = { image: 7, metrics: 5, controls: 7, trends: 5, filter: 7, diagnostics: 5, runtime: 7, system: 5 };
+/* ==================== BOARD LAYOUT (two columns, drag anywhere + resize) ==================== */
+const BOARD_LAYOUT_KEY = 'erv_ha_board_layout';
+const DEFAULT_LAYOUT = {
+  left: ['image', 'controls', 'filter'],
+  right: ['metrics', 'trends', 'diagnostics', 'runtime', 'system'],
+  leftWidth: 60
+};
 let draggedBlock = null;
 
 function initLayout() {
   if (layoutInited) return; layoutInited = true;
   const board = ROOT.getElementById('board');
   if (!board) return;
-  board.querySelectorAll(':scope > .block').forEach(block => {
+  board.querySelectorAll('.block').forEach(block => {
     if (!block.querySelector(':scope > .block-handle')) {
       const handle = document.createElement('span');
       handle.className = 'block-handle';
@@ -809,15 +825,12 @@ function initLayout() {
       rz.className = 'resize-handle';
       block.appendChild(rz);
     }
-    applyBlockSpan(block);
     initBlockDrag(block);
     initBlockResize(block);
   });
-  safeGetArray(BOARD_ORDER_KEY).forEach(name => {
-    const el = board.querySelector(`[data-block="${name}"]`);
-    if (el) board.appendChild(el);
-  });
-  board.addEventListener('dragover', onBoardDragover);
+  board.querySelectorAll('.column').forEach(c => c.addEventListener('dragover', onColumnDragover));
+  applyBoardLayout();
+  ROOT.getElementById('col-splitter').addEventListener('pointerdown', onSplitterDown);
   ROOT.getElementById('layout-reset').addEventListener('click', resetLayout);
 }
 function initBlockDrag(block) {
@@ -833,70 +846,112 @@ function initBlockDrag(block) {
     block.classList.remove('dragging');
     block.draggable = false;
     draggedBlock = null;
-    persistBoardOrder();
+    persistBoardLayout();
   });
 }
-function onBoardDragover(e) {
+function onColumnDragover(e) {
   e.preventDefault();
   if (!draggedBlock) return;
-  const board = ROOT.getElementById('board');
-  const blocks = Array.from(board.querySelectorAll(':scope > .block')).filter(b => b !== draggedBlock);
+  const column = e.currentTarget;
+  const blocks = Array.from(column.querySelectorAll(':scope > .block')).filter(b => b !== draggedBlock);
   let after = null;
   for (const b of blocks) {
     const r = b.getBoundingClientRect();
-    if (e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2)) { after = b; break; }
+    if (e.clientY < r.top + r.height / 2) { after = b; break; }
   }
-  if (after == null) board.appendChild(draggedBlock);
-  else if (after !== draggedBlock) board.insertBefore(draggedBlock, after);
-}
-function persistBoardOrder() {
-  const order = Array.from(ROOT.getElementById('board').querySelectorAll(':scope > .block')).map(b => b.dataset.block);
-  safeSet(BOARD_ORDER_KEY, JSON.stringify(order));
+  if (after == null) column.appendChild(draggedBlock);
+  else column.insertBefore(draggedBlock, after);
 }
 function initBlockResize(block) {
   const handle = block.querySelector(':scope > .resize-handle');
   handle.addEventListener('pointerdown', e => {
     e.preventDefault();
-    const board = ROOT.getElementById('board');
+    const column = block.parentElement;
     const startX = e.clientX;
-    const startSpan = currentSpan(block);
-    const colWidth = board.clientWidth / 12;
+    const startWidth = currentBlockWidth(block);
+    const colWidth = column.clientWidth;
     const onMove = ev => {
-      const span = Math.max(3, Math.min(12, startSpan + Math.round((ev.clientX - startX) / colWidth)));
-      block.style.gridColumn = `span ${span}`;
+      const pct = Math.max(30, Math.min(100, startWidth + (ev.clientX - startX) / colWidth * 100));
+      block.style.width = pct + '%';
     };
     const onUp = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
-      persistBlockSpans();
+      persistBoardLayout();
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
   });
 }
-function currentSpan(block) {
-  const m = /span (\d+)/.exec(block.style.gridColumn || '');
-  return m ? parseInt(m[1], 10) : 12;
+function currentBlockWidth(block) {
+  const m = /([\d.]+)%/.exec(block.style.width || '');
+  return m ? parseFloat(m[1]) : 100;
 }
-function applyBlockSpan(block) {
-  const spans = safeGetObject(BOARD_SPANS_KEY);
-  const span = spans[block.dataset.block] || DEFAULT_SPANS[block.dataset.block] || 12;
-  block.style.gridColumn = `span ${span}`;
+function onSplitterDown(e) {
+  e.preventDefault();
+  const board = ROOT.getElementById('board');
+  const startX = e.clientX;
+  const startWidth = parseFloat(board.style.getPropertyValue('--left-w')) || DEFAULT_LAYOUT.leftWidth;
+  const boardWidth = board.clientWidth;
+  const onMove = ev => {
+    const pct = Math.max(30, Math.min(80, startWidth + (ev.clientX - startX) / boardWidth * 100));
+    board.style.setProperty('--left-w', pct + '%');
+  };
+  const onUp = () => {
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    persistBoardLayout();
+  };
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp);
 }
-function persistBlockSpans() {
-  const spans = {};
-  ROOT.getElementById('board').querySelectorAll(':scope > .block').forEach(b => { spans[b.dataset.block] = currentSpan(b); });
-  safeSet(BOARD_SPANS_KEY, JSON.stringify(spans));
+function applyBoardLayout() {
+  const board = ROOT.getElementById('board');
+  const saved = safeGetObject(BOARD_LAYOUT_KEY);
+  const leftOrder = Array.isArray(saved.left) && saved.left.length ? saved.left : DEFAULT_LAYOUT.left;
+  const rightOrder = Array.isArray(saved.right) && saved.right.length ? saved.right : DEFAULT_LAYOUT.right;
+  const placed = new Set();
+  leftOrder.concat(rightOrder).forEach(name => {
+    const block = board.querySelector(`[data-block="${name}"]`);
+    if (!block || placed.has(name)) return;
+    placed.add(name);
+    const col = leftOrder.includes(name) ? 'left' : 'right';
+    ROOT.getElementById('column-' + col).appendChild(block);
+    const w = saved.widths && saved.widths[name];
+    block.style.width = (w || 100) + '%';
+  });
+  board.querySelectorAll('.block').forEach(block => {
+    if (placed.has(block.dataset.block)) return;
+    const defCol = DEFAULT_LAYOUT.left.includes(block.dataset.block) ? 'left' : 'right';
+    ROOT.getElementById('column-' + defCol).appendChild(block);
+    block.style.width = '100%';
+  });
+  board.style.setProperty('--left-w', (saved.leftWidth || DEFAULT_LAYOUT.leftWidth) + '%');
+}
+function persistBoardLayout() {
+  const board = ROOT.getElementById('board');
+  const layout = { left: [], right: [], widths: {},
+    leftWidth: parseFloat(board.style.getPropertyValue('--left-w')) || DEFAULT_LAYOUT.leftWidth };
+  ['left', 'right'].forEach(col => {
+    ROOT.getElementById('column-' + col).querySelectorAll(':scope > .block').forEach(b => {
+      layout[col].push(b.dataset.block);
+      layout.widths[b.dataset.block] = currentBlockWidth(b);
+    });
+  });
+  safeSet(BOARD_LAYOUT_KEY, JSON.stringify(layout));
 }
 function resetLayout() {
-  safeRemove(BOARD_ORDER_KEY); safeRemove(BOARD_SPANS_KEY);
+  safeRemove(BOARD_LAYOUT_KEY);
   safeRemove(CONFIG.layoutSectionsKey); safeRemove(CONFIG.layoutMetricsKey);
   if (!CARD_HOST) { location.reload(); return; }
   const board = ROOT.getElementById('board');
-  DEFAULT_ORDER.forEach(name => board.appendChild(board.querySelector(`[data-block="${name}"]`)));
-  board.querySelectorAll(':scope > .block').forEach(b => {
-    b.style.gridColumn = `span ${DEFAULT_SPANS[b.dataset.block] || 12}`;
+  DEFAULT_LAYOUT.left.concat(DEFAULT_LAYOUT.right).forEach(name => {
+    const block = board.querySelector(`[data-block="${name}"]`);
+    const col = DEFAULT_LAYOUT.left.includes(name) ? 'left' : 'right';
+    ROOT.getElementById('column-' + col).appendChild(block);
+    block.style.width = '100%';
   });
+  board.style.setProperty('--left-w', DEFAULT_LAYOUT.leftWidth + '%');
 }
 
 /* ==================== TRENDS ==================== */
