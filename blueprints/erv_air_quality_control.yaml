@@ -1,0 +1,203 @@
+blueprint:
+  name: ERV Air Quality Control (CO2, TVOC, Humidity, PM2.5)
+  description: >
+    Controls the ERV fan level from all your air quality sensors, grouped by type.
+    Each type uses workplace-health style thresholds; the highest severity across
+    all types wins: normal -> Auto, warning -> Max, critical -> Turbo.
+    The reason for the current fan level is written to an input_text helper so the
+    ERV dashboard card can show why the fan is running (e.g. which room's TVOC or
+    CO2 sensor is driving it).
+
+    Before using: create an input_text helper named "ERV Fan Reason" with entity ID
+    input_text.erv_fan_reason (or choose another input_text in the reason input).
+
+    Threshold guidance (adjust to your sensors and units):
+      CO2 (ppm):     <1000 good, 1000-2000 warning, >2000 critical
+      TVOC:          <300 good, 300-500 warning, >500 critical (defaults are ppb;
+                     set thresholds to match your sensor's unit)
+      Humidity (%):  <55 good, 55-65 warning, >65 critical (mold risk)
+      PM2.5 (µg/m³): <12 good, 12-35 warning, >35 critical
+  domain: automation
+  input:
+    co2_sensors:
+      name: CO2 sensors
+      description: All CO2 sensors (ppm)
+      selector:
+        entity:
+          domain: sensor
+          device_class: carbon_dioxide
+          multiple: true
+    tvoc_sensors:
+      name: TVOC sensors
+      description: All TVOC sensors (defaults assume ppb; adjust thresholds to your unit)
+      selector:
+        entity:
+          domain: sensor
+          multiple: true
+    humidity_sensors:
+      name: Humidity sensors
+      selector:
+        entity:
+          domain: sensor
+          device_class: humidity
+          multiple: true
+    pm25_sensors:
+      name: PM2.5 sensors
+      description: All PM2.5 sensors (µg/m³)
+      selector:
+        entity:
+          domain: sensor
+          device_class: pm25
+          multiple: true
+    erv_fan_mode:
+      name: ERV Fan Mode Selector
+      selector:
+        entity:
+          domain: select
+    reason_helper:
+      name: Fan Reason helper (input_text)
+      description: input_text helper that the dashboard card reads to show the fan reason
+      default: input_text.erv_fan_reason
+      selector:
+        entity:
+          domain: input_text
+    co2_low_threshold:
+      name: CO2 warning above (ppm)
+      default: 1000
+      selector:
+        number: {min: 400, max: 2000, mode: box, unit_of_measurement: ppm}
+    co2_high_threshold:
+      name: CO2 critical above (ppm)
+      default: 2000
+      selector:
+        number: {min: 800, max: 5000, mode: box, unit_of_measurement: ppm}
+    tvoc_low_threshold:
+      name: TVOC warning above
+      default: 300
+      selector:
+        number: {min: 50, max: 1000, mode: box}
+    tvoc_high_threshold:
+      name: TVOC critical above
+      default: 500
+      selector:
+        number: {min: 100, max: 2000, mode: box}
+    humidity_low_threshold:
+      name: Humidity warning above (%)
+      default: 55
+      selector:
+        number: {min: 30, max: 70, mode: box, unit_of_measurement: "%"}
+    humidity_high_threshold:
+      name: Humidity critical above (%)
+      default: 65
+      selector:
+        number: {min: 40, max: 90, mode: box, unit_of_measurement: "%"}
+    pm25_low_threshold:
+      name: PM2.5 warning above (µg/m³)
+      default: 12
+      selector:
+        number: {min: 1, max: 50, mode: box}
+    pm25_high_threshold:
+      name: PM2.5 critical above (µg/m³)
+      default: 35
+      selector:
+        number: {min: 5, max: 150, mode: box}
+
+triggers:
+  - trigger: state
+    entity_id: !input co2_sensors
+    id: co2
+  - trigger: state
+    entity_id: !input tvoc_sensors
+    id: tvoc
+  - trigger: state
+    entity_id: !input humidity_sensors
+    id: humidity
+  - trigger: state
+    entity_id: !input pm25_sensors
+    id: pm25
+
+conditions: []
+
+actions:
+  - variables:
+      co2_list: !input co2_sensors
+      tvoc_list: !input tvoc_sensors
+      hum_list: !input humidity_sensors
+      pm_list: !input pm25_sensors
+      co2_low: !input co2_low_threshold
+      co2_high: !input co2_high_threshold
+      tvoc_low: !input tvoc_low_threshold
+      tvoc_high: !input tvoc_high_threshold
+      hum_low: !input humidity_low_threshold
+      hum_high: !input humidity_high_threshold
+      pm_low: !input pm25_low_threshold
+      pm_high: !input pm25_high_threshold
+
+      co2_worst: >-
+        {% set ns = namespace(max=-1, worst='') %}
+        {% for e in co2_list %}
+          {% set v = states(e) | float(0) %}
+          {% if v > ns.max %}{% set ns.max = v %}{% set ns.worst = e %}{% endif %}
+        {% endfor %}
+        {{ ns.worst | trim }}
+      co2_max: "{{ states(co2_worst) | float(0) if co2_worst else 0 }}"
+      tvoc_worst: >-
+        {% set ns = namespace(max=-1, worst='') %}
+        {% for e in tvoc_list %}
+          {% set v = states(e) | float(0) %}
+          {% if v > ns.max %}{% set ns.max = v %}{% set ns.worst = e %}{% endif %}
+        {% endfor %}
+        {{ ns.worst | trim }}
+      tvoc_max: "{{ states(tvoc_worst) | float(0) if tvoc_worst else 0 }}"
+      hum_worst: >-
+        {% set ns = namespace(max=-1, worst='') %}
+        {% for e in hum_list %}
+          {% set v = states(e) | float(0) %}
+          {% if v > ns.max %}{% set ns.max = v %}{% set ns.worst = e %}{% endif %}
+        {% endfor %}
+        {{ ns.worst | trim }}
+      hum_max: "{{ states(hum_worst) | float(0) if hum_worst else 0 }}"
+      pm_worst: >-
+        {% set ns = namespace(max=-1, worst='') %}
+        {% for e in pm_list %}
+          {% set v = states(e) | float(0) %}
+          {% if v > ns.max %}{% set ns.max = v %}{% set ns.worst = e %}{% endif %}
+        {% endfor %}
+        {{ ns.worst | trim }}
+      pm_max: "{{ states(pm_worst) | float(0) if pm_worst else 0 }}"
+
+      co2_sev: "{{ 2 if (co2_max | float) >= (co2_high | float) else (1 if (co2_max | float) >= (co2_low | float) else 0) }}"
+      tvoc_sev: "{{ 2 if (tvoc_max | float) >= (tvoc_high | float) else (1 if (tvoc_max | float) >= (tvoc_low | float) else 0) }}"
+      hum_sev: "{{ 2 if (hum_max | float) >= (hum_high | float) else (1 if (hum_max | float) >= (hum_low | float) else 0) }}"
+      pm_sev: "{{ 2 if (pm_max | float) >= (pm_high | float) else (1 if (pm_max | float) >= (pm_low | float) else 0) }}"
+
+      severity: "{{ [co2_sev | int, tvoc_sev | int, hum_sev | int, pm_sev | int] | max }}"
+      fan_option: "{{ 'turbo' if (severity | int) == 2 else ('max' if (severity | int) == 1 else 'auto') }}"
+
+      reason_text: >-
+        {% set parts = [] %}
+        {% if (severity | int) > 0 %}
+          {% if (co2_sev | int) == (severity | int) %}{% set parts = parts + ['High CO2: ' ~ states.attr(co2_worst, 'friendly_name') ~ ' at ' ~ co2_max ~ ' ppm'] %}{% endif %}
+          {% if (tvoc_sev | int) == (severity | int) %}{% set parts = parts + ['High TVOC: ' ~ states.attr(tvoc_worst, 'friendly_name') ~ ' at ' ~ tvoc_max ~ ' ' ~ (states.attr(tvoc_worst, 'unit_of_measurement') or 'ppb')] %}{% endif %}
+          {% if (hum_sev | int) == (severity | int) %}{% set parts = parts + ['High humidity: ' ~ states.attr(hum_worst, 'friendly_name') ~ ' at ' ~ hum_max ~ '%'] %}{% endif %}
+          {% if (pm_sev | int) == (severity | int) %}{% set parts = parts + ['High PM2.5: ' ~ states.attr(pm_worst, 'friendly_name') ~ ' at ' ~ pm_max ~ ' µg/m³'] %}{% endif %}
+        {% endif %}
+        {% if (severity | int) > 0 %}
+          {{ 'Air quality driving fan speed: ' ~ (parts | join('; ')) ~ ' — ERV set to ' ~ fan_option }}
+        {% else %}
+          {{ 'Air quality normal — ERV in Auto' }}
+        {% endif %}
+
+  - service: select.select_option
+    target:
+      entity_id: !input erv_fan_mode
+    data:
+      option: "{{ fan_option }}"
+
+  - service: input_text.set_value
+    target:
+      entity_id: !input reason_helper
+    data:
+      value: "{{ reason_text }}"
+
+mode: single
