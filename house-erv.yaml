@@ -283,6 +283,8 @@ sensor:
     name: "ERV Energy Total"
     id: energy_total
     unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
     accuracy_decimals: 3
     lambda: |-
       return id(erv_energy_kwh);
@@ -434,6 +436,21 @@ sensor:
 
 # ==================== TEXT SENSORS ====================
 
+  # ---- Humidity feed for Humidity Control mode ----
+  # The ERV has no humidity sensor of its own; it expects the current
+  # humidity from the wall controller. We replace that with a HA sensor.
+  - platform: homeassistant
+    id: myhumidity
+    name: "ERV Humidity (HA)"
+    internal: true
+    entity_id: sensor.home_humidity
+    on_value:
+      then:
+        lambda: |-
+          if (id(humidity_control_switch).state) {
+            id(mybroan).setCurrentHumidity(id(myhumidity).state);
+          }
+
 text_sensor:
   - platform: broan
     model:
@@ -549,6 +566,9 @@ switch:
     humidity_control:
       name: "Humidity Control"
       id: humidity_control_switch
+      on_turn_on:
+        then:
+          lambda: id(mybroan).setCurrentHumidity(id(myhumidity).state);
 
   - platform: template
     name: "Away Mode"
