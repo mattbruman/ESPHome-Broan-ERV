@@ -10,7 +10,7 @@
 :root, [data-theme="dark"] {
   --bg-gradient: linear-gradient(135deg,#1a1a2e 0%,#16213e 100%);
   --bg-panel: rgba(255,255,255,0.05); --bg-panel-solid:#1a1a2e; --bg-image:#0d0d1a;
-  --bg-label: rgba(13,13,26,0.9); --text:#e0e0e0; --text-dim:rgba(224,224,224,0.7);
+  --bg-label: rgba(10,10,20,0.95); --text:#e0e0e0; --text-dim:rgba(224,224,224,0.7);
   --accent:#4fc3f7; --border:rgba(255,255,255,0.2); --border-soft:rgba(255,255,255,0.1);
   --shadow:rgba(0,0,0,0.3); --input-bg:rgba(255,255,255,0.1);
   --supply:#42a5f5; --exhaust:#ffa726; --success:#66bb6a; --warning:#ffa726; --error:#ef5350;
@@ -19,12 +19,24 @@
 [data-theme="light"] {
   --bg-gradient:linear-gradient(135deg,#e3f2fd 0%,#f5f5f5 100%);
   --bg-panel:rgba(255,255,255,0.75); --bg-panel-solid:#ffffff; --bg-image:#ffffff;
-  --bg-label:rgba(255,255,255,0.92); --text:#1a1a2e; --text-dim:rgba(26,26,46,0.65);
+  --bg-label:rgba(255,255,255,0.95); --text:#1a1a2e; --text-dim:rgba(26,26,46,0.65);
   --accent:#0277bd; --border:rgba(0,0,0,0.2); --border-soft:rgba(0,0,0,0.1);
   --shadow:rgba(0,0,0,0.15); --input-bg:rgba(0,0,0,0.05);
   --supply:#1e88e5; --exhaust:#fb8c00; --success:#43a047; --warning:#f57c00; --error:#e53935;
   --core:rgba(126,47,142,0.9);
 }
+/* ---- Card theme presets (variables override the defaults above) ---- */
+.theme-cyberpunk{--bg-gradient:linear-gradient(135deg,#0d0221,#2a0a3a);--bg-panel:rgba(255,42,109,0.08);--bg-panel-solid:#0d0221;--bg-label:rgba(13,2,33,0.95);--text:#e6e6fa;--text-dim:rgba(230,230,250,0.65);--accent:#05d9e8;--border:rgba(5,217,232,0.35);--border-soft:rgba(255,42,109,0.2);--input-bg:rgba(255,42,109,0.1);--supply:#05d9e8;--exhaust:#ff2a6d;--success:#f9f002;--warning:#f9f002;--error:#ff2a6d;--core:#ff2a6d;}
+.theme-lcars{--bg-gradient:#000000;--bg-panel:rgba(255,156,0,0.08);--bg-panel-solid:#000000;--bg-label:rgba(0,0,0,0.95);--text:#ffcc99;--text-dim:rgba(255,204,153,0.65);--accent:#ff9c00;--border:rgba(255,156,0,0.4);--border-soft:rgba(204,153,204,0.25);--input-bg:rgba(255,156,0,0.12);--supply:#ff9c00;--exhaust:#cc99cc;--success:#99cc66;--warning:#ff9c00;--error:#ff6666;--core:#cc99cc;}
+.theme-pipboy{--bg-gradient:#050d05;--bg-panel:rgba(51,255,51,0.06);--bg-panel-solid:#050d05;--bg-label:rgba(0,10,0,0.95);--text:#33ff33;--text-dim:rgba(51,255,51,0.6);--accent:#33ff33;--border:rgba(51,255,51,0.35);--border-soft:rgba(51,255,51,0.15);--input-bg:rgba(51,255,51,0.08);--supply:#33ff33;--exhaust:#99ff99;--success:#33ff33;--warning:#ffff33;--error:#ff5555;--core:#33ff33;font-family:"Courier New",monospace;}
+.theme-pipboy-amber{--bg-gradient:#0d0a02;--bg-panel:rgba(255,176,0,0.06);--bg-panel-solid:#0d0a02;--bg-label:rgba(10,7,0,0.95);--text:#ffb000;--text-dim:rgba(255,176,0,0.6);--accent:#ffb000;--border:rgba(255,176,0,0.35);--border-soft:rgba(255,176,0,0.15);--input-bg:rgba(255,176,0,0.08);--supply:#ffb000;--exhaust:#ffd966;--success:#ffb000;--warning:#ffd966;--error:#ff5555;--core:#ffb000;font-family:"Courier New",monospace;}
+.theme-matrix{--bg-gradient:#000000;--bg-panel:rgba(0,255,65,0.05);--bg-panel-solid:#000000;--bg-label:rgba(0,0,0,0.95);--text:#00ff41;--text-dim:rgba(0,255,65,0.55);--accent:#00ff41;--border:rgba(0,255,65,0.35);--border-soft:rgba(0,255,65,0.12);--input-bg:rgba(0,255,65,0.07);--supply:#00ff41;--exhaust:#008f11;--success:#00ff41;--warning:#00ff41;--error:#ff4444;--core:#00ff41;font-family:"Courier New",monospace;}
+.theme-tron{--bg-gradient:linear-gradient(135deg,#000814,#001524);--bg-panel:rgba(41,182,246,0.07);--bg-panel-solid:#000814;--bg-label:rgba(0,8,20,0.95);--text:#b3e5fc;--text-dim:rgba(179,229,252,0.6);--accent:#29b6f6;--border:rgba(41,182,246,0.4);--border-soft:rgba(41,182,246,0.15);--input-bg:rgba(41,182,246,0.08);--supply:#00e5ff;--exhaust:#ff9100;--success:#00e5ff;--warning:#ff9100;--error:#ff5252;--core:#29b6f6;}
+.theme-nostromo{--bg-gradient:#0d0a05;--bg-panel:rgba(230,149,0,0.07);--bg-panel-solid:#0d0a05;--bg-label:rgba(13,10,5,0.95);--text:#ffcc80;--text-dim:rgba(255,204,128,0.6);--accent:#e69500;--border:rgba(230,149,0,0.35);--border-soft:rgba(230,149,0,0.15);--input-bg:rgba(230,149,0,0.08);--supply:#e69500;--exhaust:#ffcc80;--success:#e69500;--warning:#ffcc80;--error:#ff5555;--core:#e69500;font-family:"Courier New",monospace;}
+.theme-synthwave{--bg-gradient:linear-gradient(135deg,#10002b,#3c096c);--bg-panel:rgba(255,42,109,0.08);--bg-panel-solid:#10002b;--bg-label:rgba(16,0,43,0.95);--text:#e0aaff;--text-dim:rgba(224,170,255,0.65);--accent:#ff2a6d;--border:rgba(255,42,109,0.35);--border-soft:rgba(5,217,232,0.2);--input-bg:rgba(123,44,191,0.15);--supply:#05d9e8;--exhaust:#ff2a6d;--success:#05d9e8;--warning:#ff2a6d;--error:#ff2a6d;--core:#7b2cbf;}
+.theme-hal{--bg-gradient:linear-gradient(135deg,#0a0a0a,#1a0a0a);--bg-panel:rgba(255,68,68,0.06);--bg-panel-solid:#0a0a0a;--bg-label:rgba(10,5,5,0.95);--text:#ffb3b3;--text-dim:rgba(255,179,179,0.6);--accent:#ff4444;--border:rgba(255,68,68,0.35);--border-soft:rgba(255,68,68,0.15);--input-bg:rgba(255,68,68,0.08);--supply:#ff6666;--exhaust:#cc3333;--success:#ff6666;--warning:#ff4444;--error:#ff4444;--core:#ff4444;}
+.theme-flux{--bg-gradient:linear-gradient(135deg,#05070f,#0d1330);--bg-panel:rgba(255,215,0,0.06);--bg-panel-solid:#05070f;--bg-label:rgba(5,7,15,0.95);--text:#fff3b0;--text-dim:rgba(255,243,176,0.6);--accent:#ffd700;--border:rgba(255,215,0,0.35);--border-soft:rgba(255,215,0,0.15);--input-bg:rgba(255,215,0,0.08);--supply:#ffd700;--exhaust:#ff9800;--success:#ffd700;--warning:#ff9800;--error:#ff5555;--core:#ffd700;}
+
 * { margin:0; padding:0; box-sizing:border-box; }
 body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
   background:var(--bg-gradient); color:var(--text); min-height:100vh; padding:14px; }
@@ -83,30 +95,32 @@ header h1 i { animation:spin 3s linear infinite; }
 @keyframes flowLeft { 0%{right:0%;transform:translateY(-50%) scale(0.8);opacity:0} 10%{opacity:1} 90%{opacity:1}
   100%{right:100%;transform:translateY(-50%) scale(1.2);opacity:0} }
 
+/* --- On-image labels: high contrast + scale with image size --- */
 .sensor-label { position:absolute; display:flex; align-items:center; gap:10px; gap:clamp(4px,1.5cqw,10px); padding:10px 14px; padding:clamp(6px,2cqw,12px) clamp(8px,2.5cqw,16px);
-  background:var(--bg-label); border-radius:12px; border:2px solid; box-shadow:0 4px 15px var(--shadow); }
+  background:var(--bg-label); border-radius:12px; border:2px solid; box-shadow:0 4px 15px var(--shadow); backdrop-filter:blur(4px); }
 .supply-label { top:10%; left:5%; border-color:var(--supply); }
 .exhaust-label { bottom:10%; right:5%; border-color:var(--exhaust); }
-.label-icon { width:36px; height:36px; width:clamp(24px,7cqw,40px); height:clamp(24px,7cqw,40px); display:flex; align-items:center; justify-content:center;
-  border-radius:10px; font-size:1.3em; font-size:clamp(0.9rem,4cqw,1.4rem); }
-.supply-label .label-icon { background:rgba(66,165,245,0.2); color:var(--supply); }
-.exhaust-label .label-icon { background:rgba(255,167,38,0.2); color:var(--exhaust); }
-.label-title { font-size:0.7em; font-size:clamp(0.55rem,2.2cqw,0.75rem); text-transform:uppercase; letter-spacing:1px; opacity:0.7; }
-.label-value { font-size:1.2em; font-size:clamp(0.8rem,4.5cqw,1.4rem); font-weight:bold; }
+.label-icon { width:36px; height:36px; width:clamp(26px,7cqw,42px); height:clamp(26px,7cqw,42px); display:flex; align-items:center; justify-content:center;
+  border-radius:10px; font-size:1.3em; font-size:clamp(1rem,4.5cqw,1.5rem); }
+.supply-label .label-icon { background:rgba(66,165,245,0.25); color:var(--supply); }
+.exhaust-label .label-icon { background:rgba(255,167,38,0.25); color:var(--exhaust); }
+.label-title { font-size:0.7em; font-size:clamp(0.6rem,2.4cqw,0.8rem); font-weight:600; text-transform:uppercase; letter-spacing:1px; opacity:0.85; text-shadow:0 1px 3px rgba(0,0,0,0.9); }
+.label-value { font-size:1.2em; font-size:clamp(0.95rem,5cqw,1.6rem); font-weight:700; text-shadow:0 1px 4px rgba(0,0,0,0.9); }
 .supply-label .label-value { color:var(--supply); } .exhaust-label .label-value { color:var(--exhaust); }
-.label-subvalue { font-size:0.8em; font-size:clamp(0.6rem,2.8cqw,0.9rem); opacity:0.8; }
+.label-subvalue { font-size:0.8em; font-size:clamp(0.65rem,3cqw,1rem); opacity:0.95; text-shadow:0 1px 3px rgba(0,0,0,0.9); }
 .temp-label { position:absolute; display:flex; align-items:center; gap:6px; padding:6px 10px; padding:clamp(4px,1.5cqw,8px) clamp(6px,2cqw,12px);
-  background:var(--bg-label); border-radius:8px; font-size:0.85em; font-size:clamp(0.6rem,3cqw,0.95rem); }
+  background:var(--bg-label); border-radius:8px; font-size:0.85em; font-size:clamp(0.65rem,3.2cqw,1rem); font-weight:600; text-shadow:0 1px 3px rgba(0,0,0,0.9); }
 .temp-intake { top:45%; left:3%; color:var(--supply); }
 .temp-exhaust { bottom:45%; right:3%; color:var(--exhaust); }
 .core-label { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); display:flex;
   align-items:center; gap:8px; padding:8px 14px; padding:clamp(4px,2cqw,8px) clamp(8px,3cqw,14px); background:var(--core); color:#fff;
-  border-radius:10px; font-weight:bold; font-size:0.85em; font-size:clamp(0.6rem,3.2cqw,0.95rem); }
+  border-radius:10px; font-weight:bold; font-size:0.85em; font-size:clamp(0.65rem,3.4cqw,1rem); text-shadow:0 1px 3px rgba(0,0,0,0.6); }
 .efficiency-badge { position:absolute; top:3%; right:3%; display:flex; align-items:center; gap:6px;
-  padding:6px 12px; padding:clamp(3px,1.5cqw,6px) clamp(6px,2.5cqw,12px); background:var(--core); color:#fff; border-radius:10px; font-size:0.8em; font-size:clamp(0.55rem,2.8cqw,0.85rem); font-weight:600; }
+  padding:6px 12px; padding:clamp(3px,1.5cqw,6px) clamp(6px,2.5cqw,12px); background:var(--core); color:#fff; border-radius:10px; font-size:0.8em; font-size:clamp(0.6rem,3cqw,0.9rem); font-weight:600; }
 
 /* ==================== SIDE PANEL ==================== */
 .side-panel { display:flex; flex-direction:column; }
+.panel-section { background:var(--bg-panel); border-radius:15px; padding:16px; margin-bottom:16px; }
 .control-group { margin-bottom:12px; }
 .control-group label { display:block; margin-bottom:6px; font-size:0.85em; opacity:0.9; }
 .control-select { width:100%; padding:8px; background:var(--input-bg); border:1px solid var(--border);
@@ -163,7 +177,6 @@ header h1 i { animation:spin 3s linear infinite; }
 
 footer { text-align:center; padding:14px; opacity:0.7; font-size:0.8em; display:flex; flex-direction:column;
   align-items:center; gap:8px; }
-@media (max-width:1024px){ .main-content{ grid-template-columns:1fr; } }
 @media (max-width:768px){
   .metrics-grid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
   header{flex-direction:column;gap:10px}
@@ -185,14 +198,14 @@ footer { text-align:center; padding:14px; opacity:0.7; font-size:0.8em; display:
     <h1><i class="mdi mdi-fan"></i> House ERV</h1>
     <div class="header-actions">
       <div class="status-badge" id="status-badge"><span class="status-dot"></span><span id="status-text">Connecting...</span></div>
-      <button id="theme-toggle" class="icon-btn" title="Toggle theme"><i class="mdi mdi-white-balance-sunny" id="theme-icon"></i></button>
+      <button id="theme-toggle" class="icon-btn" title="Toggle dark/light (Default theme)"><i class="mdi mdi-white-balance-sunny" id="theme-icon"></i></button>
     </div>
   </header>
 
   <div class="main-content">
     <div class="erv-visualization">
       <div class="image-container">
-        <img src="erv-cutaway.webp" alt="ERV Cutaway" class="erv-image">
+        <img src="erv-cutaway-transparent.webp" alt="ERV Cutaway" class="erv-image">
         <div class="airflow-overlay">
           <div class="airflow-path supply-path" id="supply-path">
             <div class="air-particle"></div><div class="air-particle"></div><div class="air-particle"></div>
@@ -322,7 +335,7 @@ footer { text-align:center; padding:14px; opacity:0.7; font-size:0.8em; display:
 </div>
 
 <script>
-/* ==================== ENTITY IDs (edit if HA assigned different ones) ==================== */
+/* ==================== FALLBACK ENTITY IDs (used if auto-discovery finds nothing) ==================== */
 const ENT = {
   supply_cfm: 'sensor.supply_fan_cfm', supply_rpm: 'sensor.supply_fan_rpm',
   exhaust_cfm: 'sensor.exhaust_fan_cfm', exhaust_rpm: 'sensor.exhaust_fan_rpm',
@@ -346,11 +359,78 @@ const ENT = {
   btn_reset_counters: 'button.reset_energy_and_runtime'
 };
 
-const CONFIG = { updateInterval: 2000, trendsMaxPoints: 360,
-  trendsKey: 'erv_ha_trends', filterLogKey: 'erv_ha_filter_log', themeKey: 'erv_ha_theme',
-  layoutSectionsKey: 'erv_ha_layout_sections', layoutMetricsKey: 'erv_ha_layout_metrics' };
+/* ==================== AUTO-DISCOVERY RULES ====================
+ * Entities are matched by domain + keywords in entity_id / friendly name,
+ * so Home Assistant prefixes (e.g. sensor.house_erv_supply_fan_cfm) just work.
+ * Optionally restricted to a selected device via card config `device`.
+ */
+const ROLE_RULES = {
+  supply_cfm: {domain:'sensor', all:['supply','cfm'], not:['per rpm']},
+  supply_rpm: {domain:'sensor', all:['supply','rpm'], not:['cfm']},
+  exhaust_cfm: {domain:'sensor', all:['exhaust','cfm'], not:['per rpm']},
+  exhaust_rpm: {domain:'sensor', all:['exhaust','rpm'], not:['cfm']},
+  temp_intake: {domain:'sensor', all:['intake','temp']},
+  temp_exhaust: {domain:'sensor', all:['exhaust','temp']},
+  temp_delta: {domain:'sensor', all:['delta']},
+  power: {domain:'sensor', all:['power'], not:['energy','cost','battery']},
+  energy_total: {domain:'sensor', all:['energy'], not:['cost']},
+  energy_cost: {domain:'sensor', all:['cost']},
+  total_cfm: {domain:'sensor', all:['total','cfm']},
+  wifi: {domain:'sensor', all:['wifi','signal']},
+  filter_life: {domain:'sensor', all:['filter','remaining']},
+  filter_pct: {domain:'sensor', all:['filter','percentage']},
+  heat_eff: {domain:'sensor', all:['heat','efficiency']},
+  imbalance: {domain:'sensor', all:['imbalance']},
+  supply_eff: {domain:'sensor', all:['supply','per rpm']},
+  exhaust_eff: {domain:'sensor', all:['exhaust','per rpm']},
+  run_total: {domain:'sensor', all:['run time','total']},
+  run_min: {domain:'sensor', all:['run time','min']},
+  run_max: {domain:'sensor', all:['run time','max']},
+  run_turbo: {domain:'sensor', all:['run time','turbo']},
+  run_manual: {domain:'sensor', all:['run time','manual']},
+  run_auto: {domain:'sensor', all:['run time','auto']},
+  run_humidity: {domain:'sensor', all:['run time','humidity']},
+  run_int: {domain:'sensor', all:['run time','intermittent']},
+  run_off: {domain:'sensor', all:['run time','off']},
+  erv_status: {domain:'sensor', all:['erv status']},
+  model: {domain:'sensor', all:['erv model']},
+  firmware: {domain:'sensor', all:['erv firmware']},
+  active_mode: {domain:'sensor', all:['active mode']},
+  fault: {domain:'sensor', all:['fault']},
+  warning: {domain:'sensor', all:['warning']},
+  filter_status: {domain:'sensor', all:['filter status']},
+  balance_status: {domain:'sensor', all:['balance','status']},
+  fan_health: {domain:'sensor', all:['fan health']},
+  diagnostic: {domain:'sensor', all:['diagnostic status']},
+  fan_mode: {domain:'select', all:['fan mode']},
+  fan_speed: {domain:'number', all:['fan speed']},
+  humidity_control: {domain:'switch', all:['humidity control']},
+  humidity_setpoint: {domain:'number', all:['humidity setpoint']},
+};
+let roles = {};          // resolved role -> entity_id
+let cardConfig = {};     // card configuration (device, theme, ...)
 
-let trends = [], filterLog = [], currentMinuteBucket = null, updateTimer = null, hass = null;
+/* ==================== CARD THEMES ==================== */
+const THEMES = {
+  default: {label: 'Default'},
+  cyberpunk: {label: 'Cyberpunk'},
+  lcars: {label: 'LCARS (starship console)'},
+  pipboy: {label: 'Pip-Boy (wasteland terminal)'},
+  'pipboy-amber': {label: 'Pip-Boy Amber (wasteland terminal)'},
+  matrix: {label: 'Matrix (digital rain)'},
+  tron: {label: 'Tron (the grid)'},
+  nostromo: {label: 'Nostromo (MU/TH/UR terminal)'},
+  synthwave: {label: 'Synthwave (neon sunset)'},
+  hal: {label: 'HAL 9000 (calm and red)'},
+  flux: {label: 'Back to the Future (flux capacitor)'},
+};
+
+function applyCardTheme(name) {
+  const host = document.querySelector('erv-dashboard-card') || document.body;
+  [...host.classList].filter(c => c.startsWith('theme-')).forEach(c => host.classList.remove(c));
+  if (name && name !== 'default' && THEMES[name]) host.classList.add('theme-' + name);
+  safeSet('erv_ha_card_theme', name || 'default');
+}
 
 /* ==================== SAFE STORAGE ==================== */
 function safeGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
@@ -361,7 +441,9 @@ function safeGetArray(key) {
   catch (e) { return []; }
 }
 
-/* ==================== HOME ASSISTANT CONNECTION ==================== */
+let trends = [], filterLog = [], currentMinuteBucket = null, updateTimer = null, hass = null;
+
+/* ==================== HOME ASSISTANT CONNECTION (standalone iframe page) ==================== */
 function getHass() {
   try {
     if (window.parent && window.parent !== window) {
@@ -371,25 +453,65 @@ function getHass() {
   } catch (e) { /* cross-origin or not in HA */ }
   return null;
 }
+
+/* ==================== ENTITY RESOLUTION ==================== */
+function haystack(entityId, st) {
+  const raw = entityId + ' ' + ((st && st.attributes && st.attributes.friendly_name) || '');
+  return (raw + ' ' + raw.replace(/[_-]+/g, ' ')).toLowerCase();
+}
+function ruleMatches(def, hay) {
+  if (def.not && def.not.some(k => hay.includes(k))) return false;
+  return def.all.every(k => hay.includes(k));
+}
+function findEntity(def, allowed) {
+  const matches = [];
+  for (const [entityId, st] of Object.entries(hass.states)) {
+    if (def.domain && !entityId.startsWith(def.domain + '.')) continue;
+    if (allowed && !allowed.has(entityId)) continue;
+    if (ruleMatches(def, haystack(entityId, st))) matches.push(entityId);
+  }
+  // Prefer ERV-branded entities when several match
+  matches.sort((a, b) => (b.includes('erv') ? 1 : 0) - (a.includes('erv') ? 1 : 0));
+  return matches[0] || null;
+}
+async function resolveRoles() {
+  if (!hass) return;
+  let allowed = null;
+  if (cardConfig.device && hass.connection) {
+    try {
+      const entities = await hass.connection.sendMessage({type: 'config/entity_registry/list'});
+      allowed = new Set(entities.filter(e => e.device_id === cardConfig.device).map(e => e.entity_id));
+    } catch (e) { console.warn('ERV: could not load device entities', e); allowed = null; }
+  }
+  const next = {};
+  for (const [role, def] of Object.entries(ROLE_RULES)) next[role] = findEntity(def, allowed);
+  roles = next;
+  const found = Object.values(next).filter(Boolean).length;
+  console.info(`ERV: auto-discovered ${found}/${Object.keys(ROLE_RULES).length} entities`);
+}
+
 function state(key) {
   if (!hass) return null;
-  const el = hass.states[ENT[key]];
+  const id = roles[key] || ENT[key];
+  const el = id ? hass.states[id] : null;
   return el ? el.state : null;
 }
 function num(key) { const v = parseFloat(state(key)); return isNaN(v) ? null : v; }
 function txt(key) { const v = state(key); return (v === null || v === undefined || v === 'unknown' || v === 'unavailable') ? null : v; }
 
 /* ==================== INIT ==================== */
-function initDashboard() {
+async function initDashboard() {
   const errors = [];
   const step = (name, fn) => {
     try { fn(); } catch (e) { errors.push(name + ': ' + e.message); console.error('ERV init ' + name, e); }
   };
+  applyCardTheme(cardConfig.theme || safeGet('erv_ha_card_theme') || 'default');
   step('theme', initTheme);
   step('layout', initLayout);
   step('controls', initControls);
   step('trends', loadTrends);
   step('filterLog', loadFilterLog);
+  try { await resolveRoles(); } catch (e) { errors.push('discovery: ' + e.message); console.error(e); }
   const statusEl = document.getElementById('status-text');
   if (statusEl) statusEl.textContent = hass ? 'Connected to Home Assistant' : 'No HA connection';
   try { updateDashboard(); } catch (e) { errors.push('update: ' + e.message); console.error(e); }
@@ -513,19 +635,19 @@ function toggleHumiditySetpoint(show) { document.getElementById('humidity-setpoi
 /* ==================== CONTROLS (via Home Assistant services) ==================== */
 function initControls() {
   document.getElementById('fan-mode').addEventListener('change', e =>
-    callService('select', 'select_option', { entity_id: ENT.fan_mode, option: e.target.value }));
+    callService('select', 'select_option', { entity_id: roles.fan_mode || ENT.fan_mode, option: e.target.value }));
   const fs = document.getElementById('fan-speed');
   fs.addEventListener('input', e => setText('fan-speed-value', e.target.value));
   fs.addEventListener('change', e =>
-    callService('number', 'set_value', { entity_id: ENT.fan_speed, value: Number(e.target.value) }));
+    callService('number', 'set_value', { entity_id: roles.fan_speed || ENT.fan_speed, value: Number(e.target.value) }));
   document.getElementById('humidity-control').addEventListener('change', e => {
-    callService('switch', e.target.checked ? 'turn_on' : 'turn_off', { entity_id: ENT.humidity_control });
+    callService('switch', e.target.checked ? 'turn_on' : 'turn_off', { entity_id: roles.humidity_control || ENT.humidity_control });
     toggleHumiditySetpoint(e.target.checked);
   });
   const hs = document.getElementById('humidity-setpoint');
   hs.addEventListener('input', e => setText('humidity-setpoint-value', e.target.value));
   hs.addEventListener('change', e =>
-    callService('number', 'set_value', { entity_id: ENT.humidity_setpoint, value: Number(e.target.value) }));
+    callService('number', 'set_value', { entity_id: roles.humidity_setpoint || ENT.humidity_setpoint, value: Number(e.target.value) }));
   document.getElementById('filter-reset-btn').addEventListener('click', () => {
     if (confirm('Reset filter life to default (90 days)?'))
       callService('button', 'press', { entity_id: ENT.btn_filter_reset });
@@ -545,7 +667,7 @@ function callService(domain, service, data) {
     .catch(err => notify('Command failed: ' + err, 'error'));
 }
 
-/* ==================== THEME ==================== */
+/* ==================== THEME (dark/light toggle for Default theme) ==================== */
 function initTheme() {
   applyTheme(safeGet(CONFIG.themeKey) || 'dark');
   document.getElementById('theme-toggle').addEventListener('click', () => {
@@ -555,7 +677,8 @@ function initTheme() {
 }
 function applyTheme(t) {
   document.documentElement.setAttribute('data-theme', t);
-  document.getElementById('theme-icon').className = t === 'dark' ? 'mdi mdi-white-balance-sunny' : 'mdi mdi-weather-night';
+  const icon = document.getElementById('theme-icon');
+  if (icon) icon.className = t === 'dark' ? 'mdi mdi-white-balance-sunny' : 'mdi mdi-weather-night';
 }
 
 /* ==================== DRAGGABLE LAYOUT ==================== */
@@ -601,6 +724,10 @@ function getAfter(container, selector, x, y, axis) {
 }
 
 /* ==================== TRENDS ==================== */
+const CONFIG = { updateInterval: 2000, trendsMaxPoints: 360,
+  trendsKey: 'erv_ha_trends', filterLogKey: 'erv_ha_filter_log', themeKey: 'erv_ha_theme',
+  layoutSectionsKey: 'erv_ha_layout_sections', layoutMetricsKey: 'erv_ha_layout_metrics' };
+
 function loadTrends() { trends = safeGetArray(CONFIG.trendsKey); }
 function recordTrendPoint() {
   const point = { t: Date.now(), cfm: num('total_cfm') ?? 0, tempIn: num('temp_intake'), tempEx: num('temp_exhaust'), power: num('power') };
