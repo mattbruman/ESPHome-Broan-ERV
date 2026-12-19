@@ -1,20 +1,37 @@
 # Home Assistant ERV Dashboard
 
-A self-contained graphical dashboard for your Broan ERV, designed to run **inside Home Assistant** as an iframe card. It shows the ERV cutaway image with animated airflow arrows, live sensor labels, controls, diagnostics, runtime tracking, and trends — no MQTT broker or firmware changes required.
+A self-contained graphical dashboard for your Broan ERV, designed to run **inside Home Assistant** as a card. It shows the ERV cutaway image with animated airflow arrows, live sensor labels, controls, diagnostics, runtime tracking, and trends — no MQTT broker or firmware changes required.
+
+## Install via HACS (Marketplace) — recommended
+
+1. In Home Assistant, open **HACS (Marketplace)** → **Frontend** cards.
+2. Add this repository as a custom repository: Settings → HACS → Frontend → ⋮ menu → **Custom repositories**, paste `https://github.com/mattbruman/ESPHome-Broan-ERV`, category **Frontend** (card).
+3. Install **ERV Dashboard Card**. HACS downloads the files to `<config>/www/community/ESPHome-Broan-ERV/` automatically — no manual copying needed.
+4. Add the card to any dashboard: **Add card → Manual** and paste:
+
+   ```yaml
+   type: custom:erv-dashboard-card
+   ```
+
+   Optional settings: `height` (default 640) and `url` (override dashboard location).
+
+5. If you update this repo later, use **Download latest version** in HACS to fetch new files.
 
 ## Files
 
 | File | Purpose |
 |------|---------|
-| `erv-dashboard.html` | Self-contained dashboard (HTML + CSS + JS). Reads entity states and calls services through Home Assistant. |
-| `erv-cutaway.webp` | ERV cutaway image used by the dashboard. |
-| `iframe-card.yaml` | Snippet to add the dashboard to a HA dashboard. |
+| `erv-dashboard-card.js` (repo root) | HACS custom card (`custom:erv-dashboard-card`) that loads the dashboard. |
+| `hacs.json` (repo root) | HACS/Marketplace repository metadata. |
+| `ha-dashboard/erv-dashboard.html` | Self-contained dashboard (HTML + CSS + JS). Reads entity states and calls services through Home Assistant. |
+| `ha-dashboard/erv-cutaway.webp` | ERV cutaway image used by the dashboard. |
+| `ha-dashboard/iframe-card.yaml` | Alternative plain iframe card snippet. |
 
-## Setup
+## Manual setup (without HACS)
 
 ### 1. Copy files into Home Assistant
 
-Copy both files into your Home Assistant config directory's `www/` folder (create `www/` if it doesn't exist):
+Copy `ha-dashboard/erv-dashboard.html` and `ha-dashboard/erv-cutaway.webp` into your Home Assistant config directory's `www/` folder (create `www/` if it doesn't exist):
 
 ```
 config/
