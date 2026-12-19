@@ -6,14 +6,14 @@ A self-contained graphical dashboard for your Broan ERV, designed to run **insid
 
 1. In Home Assistant, open **HACS (Marketplace)** → **Frontend** cards.
 2. Add this repository as a custom repository: Settings → HACS → Frontend → ⋮ menu → **Custom repositories**, paste `https://github.com/mattbruman/ESPHome-Broan-ERV`, category **Frontend** (card).
-3. Install **ERV Dashboard Card**. HACS downloads the files to `<config>/www/community/ESPHome-Broan-ERV/` automatically — no manual copying needed.
+3. Install **ERV Dashboard Card**. The card is **fully self-contained** — the dashboard's markup, styles, and logic are embedded in the card JavaScript, so no manual file copying or extra paths are needed.
 4. Add the card to any dashboard: **Add card → Manual** and paste:
 
    ```yaml
    type: custom:erv-dashboard-card
    ```
 
-   Optional settings: `height` (default 640) and `url` (override dashboard location).
+   No configuration options are required.
 
 5. If you update this repo later, use **Download latest version** in HACS to fetch new files.
 
@@ -21,7 +21,7 @@ A self-contained graphical dashboard for your Broan ERV, designed to run **insid
 
 | File | Purpose |
 |------|---------|
-| `erv-dashboard-card.js` (repo root) | HACS custom card (`custom:erv-dashboard-card`) that loads the dashboard. |
+| `erv-dashboard-card.js` (repo root) | HACS custom card (`custom:erv-dashboard-card`). Fully self-contained: embeds the dashboard markup, styles, and logic. |
 | `hacs.json` (repo root) | HACS/Marketplace repository metadata. |
 | `ha-dashboard/erv-dashboard.html` | Self-contained dashboard (HTML + CSS + JS). Reads entity states and calls services through Home Assistant. |
 | `ha-dashboard/erv-cutaway.webp` | ERV cutaway image used by the dashboard. |
@@ -64,16 +64,17 @@ aspect_ratio: 1.6
 
 ### 3. Verify entity IDs
 
-The dashboard's `ENT` object at the top of the `<script>` in `erv-dashboard.html` maps every field to its Home Assistant entity ID (e.g. `sensor.supply_fan_cfm`, `select.fan_mode`). These assume ESPHome generated IDs from the names in `house-erv.yaml`.
+The dashboard's `ENT` object maps every field to its Home Assistant entity ID (e.g. `sensor.supply_fan_cfm`, `select.fan_mode`). It appears at the top of the script in both `erv-dashboard-card.js` and `ha-dashboard/erv-dashboard.html`. These assume ESPHome generated IDs from the names in `house-erv.yaml`.
 
-If Developer Tools → States shows different IDs, edit the `ENT` map in `erv-dashboard.html` accordingly.
+If Developer Tools → States shows different IDs, edit the `ENT` map in `erv-dashboard-card.js` (and `erv-dashboard.html` if you use the iframe option) accordingly.
 
 ## How it works
 
-- **Data**: every 2 seconds the page reads entity states from the Home Assistant frontend (`home-assistant` element's `hass` object), which is same-origin with `/local/` pages.
-- **Controls**: fan mode, fan speed, humidity control/setpoint, filter reset, boost, and counter reset call Home Assistant services (`select.select_option`, `number.set_value`, `switch.turn_on/off`, `button.press`) through the same connection.
-- **Trends & filter prediction**: stored in the browser's `localStorage`, same as the standalone version.
-- **The page must be viewed inside Home Assistant** (iframe card). Opening it standalone shows a notice instead of live data.
+- **HACS card**: the dashboard is embedded directly in `erv-dashboard-card.js`. It receives the `hass` object straight from Home Assistant — no iframe, no external file paths, nothing to 404.
+- **Data**: every 2 seconds it reads entity states from `hass.states`. The standalone HTML version (iframe option) reads them through the same-origin `home-assistant` element instead.
+- **Controls**: fan mode, fan speed, humidity control/setpoint, filter reset, boost, and counter reset call Home Assistant services (`select.select_option`, `number.set_value`, `switch.turn_on/off`, `button.press`) through `hass.callService`.
+- **Trends & filter prediction**: stored in the browser's `localStorage`.
+- **The HACS card must be added to a Home Assistant dashboard** to receive `hass`. The standalone HTML page also expects to be framed inside Home Assistant.
 
 ## Notes
 
