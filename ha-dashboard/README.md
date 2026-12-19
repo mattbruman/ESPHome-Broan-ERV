@@ -78,5 +78,7 @@ If Developer Tools → States shows different IDs, edit the `ENT` map in `erv-da
 
 ## Notes
 
+- **Responsive layout**: the dashboard adapts to phone, tablet, and desktop widths; the container is capped for large screens, panels stack on narrow screens, and the on-image labels scale with the image size.
+- The dashboard is fault-tolerant: if a browser feature (e.g. storage) is unavailable, initialization continues and any warnings are shown in a notice bar inside the card.
 - The page loads the Material Design Icons font from a CDN; an internet connection is needed for icons (all other functionality works offline).
 - If your ESPHome entity IDs differ, only the `ENT` map needs editing — everything else works as-is.

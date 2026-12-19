@@ -28,7 +28,7 @@
 * { margin:0; padding:0; box-sizing:border-box; }
 body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
   background:var(--bg-gradient); color:var(--text); min-height:100vh; padding:14px; }
-.container { max-width:1400px; margin:0 auto; }
+.container { max-width:1200px; margin:0 auto; width:100%; }
 
 /* ==================== HEADER ==================== */
 header { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;
@@ -61,7 +61,7 @@ header h1 i { animation:spin 3s linear infinite; }
 
 /* ==================== ERV IMAGE ==================== */
 .erv-visualization { background:var(--bg-panel); border-radius:20px; padding:14px; }
-.image-container { position:relative; width:100%; border-radius:15px; overflow:hidden; background:var(--bg-image); }
+.image-container { position:relative; width:100%; border-radius:15px; overflow:hidden; background:var(--bg-image); container-type:inline-size; }
 .erv-image { width:100%; height:auto; display:block; }
 .airflow-overlay { position:absolute; inset:0; pointer-events:none; }
 .airflow-path { position:absolute; opacity:0; transition:opacity 0.5s; }
@@ -83,27 +83,27 @@ header h1 i { animation:spin 3s linear infinite; }
 @keyframes flowLeft { 0%{right:0%;transform:translateY(-50%) scale(0.8);opacity:0} 10%{opacity:1} 90%{opacity:1}
   100%{right:100%;transform:translateY(-50%) scale(1.2);opacity:0} }
 
-.sensor-label { position:absolute; display:flex; align-items:center; gap:10px; padding:10px 14px;
+.sensor-label { position:absolute; display:flex; align-items:center; gap:10px; gap:clamp(4px,1.5cqw,10px); padding:10px 14px; padding:clamp(6px,2cqw,12px) clamp(8px,2.5cqw,16px);
   background:var(--bg-label); border-radius:12px; border:2px solid; box-shadow:0 4px 15px var(--shadow); }
 .supply-label { top:10%; left:5%; border-color:var(--supply); }
 .exhaust-label { bottom:10%; right:5%; border-color:var(--exhaust); }
-.label-icon { width:36px; height:36px; display:flex; align-items:center; justify-content:center;
-  border-radius:10px; font-size:1.3em; }
+.label-icon { width:36px; height:36px; width:clamp(24px,7cqw,40px); height:clamp(24px,7cqw,40px); display:flex; align-items:center; justify-content:center;
+  border-radius:10px; font-size:1.3em; font-size:clamp(0.9rem,4cqw,1.4rem); }
 .supply-label .label-icon { background:rgba(66,165,245,0.2); color:var(--supply); }
 .exhaust-label .label-icon { background:rgba(255,167,38,0.2); color:var(--exhaust); }
-.label-title { font-size:0.7em; text-transform:uppercase; letter-spacing:1px; opacity:0.7; }
-.label-value { font-size:1.2em; font-weight:bold; }
+.label-title { font-size:0.7em; font-size:clamp(0.55rem,2.2cqw,0.75rem); text-transform:uppercase; letter-spacing:1px; opacity:0.7; }
+.label-value { font-size:1.2em; font-size:clamp(0.8rem,4.5cqw,1.4rem); font-weight:bold; }
 .supply-label .label-value { color:var(--supply); } .exhaust-label .label-value { color:var(--exhaust); }
-.label-subvalue { font-size:0.8em; opacity:0.8; }
-.temp-label { position:absolute; display:flex; align-items:center; gap:6px; padding:6px 10px;
-  background:var(--bg-label); border-radius:8px; font-size:0.85em; }
+.label-subvalue { font-size:0.8em; font-size:clamp(0.6rem,2.8cqw,0.9rem); opacity:0.8; }
+.temp-label { position:absolute; display:flex; align-items:center; gap:6px; padding:6px 10px; padding:clamp(4px,1.5cqw,8px) clamp(6px,2cqw,12px);
+  background:var(--bg-label); border-radius:8px; font-size:0.85em; font-size:clamp(0.6rem,3cqw,0.95rem); }
 .temp-intake { top:45%; left:3%; color:var(--supply); }
 .temp-exhaust { bottom:45%; right:3%; color:var(--exhaust); }
 .core-label { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); display:flex;
-  align-items:center; gap:8px; padding:8px 14px; background:var(--core); color:#fff;
-  border-radius:10px; font-weight:bold; font-size:0.85em; }
+  align-items:center; gap:8px; padding:8px 14px; padding:clamp(4px,2cqw,8px) clamp(8px,3cqw,14px); background:var(--core); color:#fff;
+  border-radius:10px; font-weight:bold; font-size:0.85em; font-size:clamp(0.6rem,3.2cqw,0.95rem); }
 .efficiency-badge { position:absolute; top:3%; right:3%; display:flex; align-items:center; gap:6px;
-  padding:6px 12px; background:var(--core); color:#fff; border-radius:10px; font-size:0.8em; font-weight:600; }
+  padding:6px 12px; padding:clamp(3px,1.5cqw,6px) clamp(6px,2.5cqw,12px); background:var(--core); color:#fff; border-radius:10px; font-size:0.8em; font-size:clamp(0.55rem,2.8cqw,0.85rem); font-weight:600; }
 
 /* ==================== SIDE PANEL ==================== */
 .side-panel { display:flex; flex-direction:column; }
@@ -129,7 +129,7 @@ header h1 i { animation:spin 3s linear infinite; }
 .btn-secondary { background:var(--input-bg); color:var(--text); border:1px solid var(--border); }
 .btn-small { width:auto; padding:6px 14px; font-size:0.8em; }
 
-.metrics-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.metrics-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
 .metric-card { display:flex; align-items:center; gap:10px; padding:10px; background:var(--input-bg);
   border-radius:10px; cursor:grab; }
 .metric-card.dragging { opacity:0.4; }
@@ -163,7 +163,18 @@ header h1 i { animation:spin 3s linear infinite; }
 
 footer { text-align:center; padding:14px; opacity:0.7; font-size:0.8em; display:flex; flex-direction:column;
   align-items:center; gap:8px; }
-@media (max-width:768px){ .metrics-grid{grid-template-columns:1fr} header{flex-direction:column;gap:10px} }
+@media (max-width:1024px){ .main-content{ grid-template-columns:1fr; } }
+@media (max-width:768px){
+  .metrics-grid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+  header{flex-direction:column;gap:10px}
+  .panel-section{padding:12px}
+}
+@media (max-width:480px){
+  body{padding:8px}
+  .erv-visualization{padding:8px}
+  .panel-section{padding:10px}
+  .btn{padding:8px;font-size:0.85em}
+}
 </style>
 </head>
 <body>
@@ -341,6 +352,15 @@ const CONFIG = { updateInterval: 2000, trendsMaxPoints: 360,
 
 let trends = [], filterLog = [], currentMinuteBucket = null, updateTimer = null, hass = null;
 
+/* ==================== SAFE STORAGE ==================== */
+function safeGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+function safeSet(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* storage unavailable */ } }
+function safeRemove(key) { try { localStorage.removeItem(key); } catch (e) { /* storage unavailable */ } }
+function safeGetArray(key) {
+  try { const parsed = JSON.parse(safeGet(key) || '[]'); return Array.isArray(parsed) ? parsed : []; }
+  catch (e) { return []; }
+}
+
 /* ==================== HOME ASSISTANT CONNECTION ==================== */
 function getHass() {
   try {
@@ -360,24 +380,53 @@ function num(key) { const v = parseFloat(state(key)); return isNaN(v) ? null : v
 function txt(key) { const v = state(key); return (v === null || v === undefined || v === 'unknown' || v === 'unavailable') ? null : v; }
 
 /* ==================== INIT ==================== */
+function initDashboard() {
+  const errors = [];
+  const step = (name, fn) => {
+    try { fn(); } catch (e) { errors.push(name + ': ' + e.message); console.error('ERV init ' + name, e); }
+  };
+  step('theme', initTheme);
+  step('layout', initLayout);
+  step('controls', initControls);
+  step('trends', loadTrends);
+  step('filterLog', loadFilterLog);
+  const statusEl = document.getElementById('status-text');
+  if (statusEl) statusEl.textContent = hass ? 'Connected to Home Assistant' : 'No HA connection';
+  try { updateDashboard(); } catch (e) { errors.push('update: ' + e.message); console.error(e); }
+  if (updateTimer) clearInterval(updateTimer);
+  updateTimer = setInterval(() => {
+    try { updateDashboard(); } catch (e) { console.error('ERV update error', e); }
+  }, CONFIG.updateInterval);
+  if (errors.length) {
+    const notice = document.getElementById('ha-notice');
+    if (notice) {
+      notice.style.display = 'block';
+      notice.textContent = 'Dashboard warnings: ' + errors.join(' | ');
+    }
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
-  initTheme(); initLayout(); initControls(); loadTrends(); loadFilterLog();
   hass = getHass();
   if (!hass) {
-    document.getElementById('ha-notice').style.display = 'block';
-    document.getElementById('ha-notice').textContent =
-      'Home Assistant connection unavailable. This page must be opened as an iframe card inside a Home Assistant dashboard (same origin).';
-    document.getElementById('status-text').textContent = 'No HA connection';
-  } else {
-    document.getElementById('status-text').textContent = 'Connected to Home Assistant';
+    const notice = document.getElementById('ha-notice');
+    if (notice) {
+      notice.style.display = 'block';
+      notice.textContent = 'Home Assistant connection unavailable. Open this page as a card inside a Home Assistant dashboard.';
+    }
+    const statusEl = document.getElementById('status-text');
+    if (statusEl) statusEl.textContent = 'No HA connection';
+    return;
   }
-  updateDashboard();
-  updateTimer = setInterval(() => { hass = getHass() || hass; updateDashboard(); }, CONFIG.updateInterval);
+  initDashboard();
 });
 
 /* ==================== DASHBOARD UPDATE ==================== */
 function updateDashboard() {
   if (!hass) return;
+  try { updateDashboardUnsafe(); } catch (e) { console.error('ERV dashboard update error:', e); }
+}
+function updateDashboardUnsafe() {
   setText('supply-cfm', fmt(num('supply_cfm'), 0));
   setText('supply-rpm', fmt(num('supply_rpm'), 0));
   setText('exhaust-cfm', fmt(num('exhaust_cfm'), 0));
@@ -498,10 +547,10 @@ function callService(domain, service, data) {
 
 /* ==================== THEME ==================== */
 function initTheme() {
-  applyTheme(localStorage.getItem(CONFIG.themeKey) || 'dark');
+  applyTheme(safeGet(CONFIG.themeKey) || 'dark');
   document.getElementById('theme-toggle').addEventListener('click', () => {
     const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    applyTheme(next); localStorage.setItem(CONFIG.themeKey, next); drawAllCharts();
+    applyTheme(next); safeSet(CONFIG.themeKey, next); drawAllCharts();
   });
 }
 function applyTheme(t) {
@@ -514,14 +563,14 @@ function initLayout() {
   makeSortable(document.getElementById('side-panel'), ':scope > .panel-section', CONFIG.layoutSectionsKey, 'y');
   makeSortable(document.getElementById('metrics-grid'), ':scope > .metric-card', CONFIG.layoutMetricsKey, 'x');
   document.getElementById('layout-reset').addEventListener('click', () => {
-    localStorage.removeItem(CONFIG.layoutSectionsKey); localStorage.removeItem(CONFIG.layoutMetricsKey);
+    safeRemove(CONFIG.layoutSectionsKey); safeRemove(CONFIG.layoutMetricsKey);
     location.reload();
   });
 }
 function makeSortable(container, selector, key, axis) {
   if (!container) return;
   const items = () => Array.from(container.querySelectorAll(selector));
-  JSON.parse(localStorage.getItem(key) || '[]').forEach(id => {
+  safeGetArray(key).forEach(id => {
     const el = document.getElementById(id); if (el && el.parentElement === container) container.appendChild(el);
   });
   let dragged = null;
@@ -532,7 +581,7 @@ function makeSortable(container, selector, key, axis) {
     item.addEventListener('dragstart', e => { dragged = item; item.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
     item.addEventListener('dragend', () => {
       item.classList.remove('dragging'); item.draggable = false; dragged = null;
-      localStorage.setItem(key, JSON.stringify(items().map(el => el.id).filter(Boolean)));
+      safeSet(key, JSON.stringify(items().map(el => el.id).filter(Boolean)));
     });
   });
   container.addEventListener('dragover', e => {
@@ -552,7 +601,7 @@ function getAfter(container, selector, x, y, axis) {
 }
 
 /* ==================== TRENDS ==================== */
-function loadTrends() { try { trends = JSON.parse(localStorage.getItem(CONFIG.trendsKey) || '[]'); } catch { trends = []; } }
+function loadTrends() { trends = safeGetArray(CONFIG.trendsKey); }
 function recordTrendPoint() {
   const point = { t: Date.now(), cfm: num('total_cfm') ?? 0, tempIn: num('temp_intake'), tempEx: num('temp_exhaust'), power: num('power') };
   const minute = Math.floor(point.t / 60000);
@@ -560,7 +609,7 @@ function recordTrendPoint() {
   else {
     currentMinuteBucket = minute; trends.push(point);
     if (trends.length > CONFIG.trendsMaxPoints) trends = trends.slice(-CONFIG.trendsMaxPoints);
-    localStorage.setItem(CONFIG.trendsKey, JSON.stringify(trends));
+    safeSet(CONFIG.trendsKey, JSON.stringify(trends));
   }
 }
 function drawAllCharts() {
@@ -571,7 +620,9 @@ function drawAllCharts() {
 }
 function drawChart(canvas, series) {
   if (!canvas) return;
-  const ctx = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const W = canvas.width, H = canvas.height;
   ctx.clearRect(0, 0, W, H);
   const styles = getComputedStyle(document.documentElement);
   const textColor = styles.getPropertyValue('--text-dim').trim() || '#888';
@@ -601,14 +652,14 @@ function drawChart(canvas, series) {
 }
 
 /* ==================== FILTER PREDICTION ==================== */
-function loadFilterLog() { try { filterLog = JSON.parse(localStorage.getItem(CONFIG.filterLogKey) || '[]'); } catch { filterLog = []; } }
+function loadFilterLog() { filterLog = safeGetArray(CONFIG.filterLogKey); }
 function recordFilterPoint() {
   const days = num('filter_life'); if (days === null) return;
   const t = Date.now(), last = filterLog[filterLog.length - 1];
   if (last && Math.abs(last.days - days) < 0.01 && (t - last.t) < 3600000) return;
   filterLog.push({ t, days });
   if (filterLog.length > 500) filterLog = filterLog.slice(-500);
-  localStorage.setItem(CONFIG.filterLogKey, JSON.stringify(filterLog));
+  safeSet(CONFIG.filterLogKey, JSON.stringify(filterLog));
 }
 function updateFilterPrediction() {
   const el = document.getElementById('filter-prediction'); if (!el) return;
