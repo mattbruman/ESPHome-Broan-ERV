@@ -64,7 +64,9 @@ header h1 i { animation:spin 3s linear infinite; }
   background:var(--error); color:#fff; font-size:0.9em; }
 
 /* ==================== LAYOUT ==================== */
-.main-content { display:grid; grid-template-columns:2fr 1fr; gap:12px; margin-bottom:12px; }
+.main-content { display:grid; grid-template-columns:2fr 1fr; gap:12px; margin-bottom:12px; align-items:start; }
+.left-column, .right-column { display:flex; flex-direction:column; gap:12px; min-width:0; }
+.left-column > *, .right-column > * { margin-bottom:0; }
 @media (max-width:1024px){ .main-content{ grid-template-columns:1fr; } }
 .panel-section { background:var(--bg-panel); border-radius:15px; padding:12px; margin-bottom:12px; }
 .panel-section h2 { font-size:1.05em; margin-bottom:12px; display:flex; align-items:center; gap:8px; color:var(--accent); }
@@ -117,7 +119,8 @@ header h1 i { animation:spin 3s linear infinite; }
   padding:6px 12px; padding:clamp(3px,1.5cqw,6px) clamp(6px,2.5cqw,12px); background:var(--core); color:#fff; border-radius:10px; font-size:0.8em; font-size:clamp(0.6rem,3cqw,0.9rem); font-weight:600; }
 
 /* ==================== SIDE PANEL ==================== */
-.side-panel { display:flex; flex-direction:column; }
+.side-panel { display:flex; flex-direction:column; gap:12px; }
+.side-panel > .panel-section { margin-bottom:0; }
 .panel-section { background:var(--bg-panel); border-radius:15px; padding:12px; margin-bottom:12px; }
 .control-group { margin-bottom:12px; }
 .control-group label { display:block; margin-bottom:6px; font-size:0.85em; opacity:0.9; }
@@ -167,7 +170,7 @@ header h1 i { animation:spin 3s linear infinite; }
 .info-value { font-weight:600; color:var(--accent); text-align:right; font-size:0.85em; }
 
 /* ==================== TRENDS ==================== */
-.trends-section { margin-bottom:20px; }
+.trends-section { margin-bottom:0; }
 .charts-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:10px; }
 .chart-box { background:var(--input-bg); border-radius:10px; padding:10px; }
 .chart-title { font-size:0.8em; margin-bottom:6px; opacity:0.8; text-align:center; }
@@ -201,6 +204,7 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
   </header>
 
   <div class="main-content">
+    <div class="left-column">
     <div class="erv-visualization">
       <div class="image-container">
         <img src="erv-cutaway-transparent.webp" alt="ERV Cutaway" class="erv-image">
@@ -232,8 +236,6 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
         <div class="efficiency-badge"><i class="mdi mdi-leaf"></i><span>Heat Reclaim <span id="heat-efficiency">--</span>%</span></div>
       </div>
     </div>
-
-    <div class="side-panel" id="side-panel">
       <div class="panel-section" id="section-controls">
         <h2><span class="drag-handle mdi mdi-drag-vertical"></span><i class="mdi mdi-tune"></i> Controls</h2>
         <div class="control-group"><label>Fan Mode</label>
@@ -253,7 +255,17 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
         <button id="filter-reset-btn" class="btn btn-warning"><i class="mdi mdi-air-filter"></i> Reset Filter</button>
         <button id="boost-btn" class="btn btn-boost"><i class="mdi mdi-fan-fast"></i> Boost (30 min)</button>
       </div>
-
+    </div>
+    <div class="right-column">
+  <div class="panel-section trends-section">
+    <h2><i class="mdi mdi-chart-timeline-variant"></i> Trends <span class="hint">~6h, 1-min averages, stored in this browser</span></h2>
+    <div class="charts-grid">
+      <div class="chart-box"><div class="chart-title">Airflow (CFM)</div><canvas id="chart-cfm" width="340" height="140"></canvas></div>
+      <div class="chart-box"><div class="chart-title">Temperatures (°C)</div><canvas id="chart-temps" width="340" height="140"></canvas></div>
+      <div class="chart-box"><div class="chart-title">Power (W)</div><canvas id="chart-power" width="340" height="140"></canvas></div>
+    </div>
+  </div>
+    <div class="side-panel" id="side-panel">
       <div class="panel-section" id="section-metrics">
         <h2><span class="drag-handle mdi mdi-drag-vertical"></span><i class="mdi mdi-chart-line"></i> Live Metrics</h2>
         <div class="metrics-grid" id="metrics-grid">
@@ -315,14 +327,6 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
         </div>
       </div>
     </div>
-  </div>
-
-  <div class="panel-section trends-section">
-    <h2><i class="mdi mdi-chart-timeline-variant"></i> Trends <span class="hint">~6h, 1-min averages, stored in this browser</span></h2>
-    <div class="charts-grid">
-      <div class="chart-box"><div class="chart-title">Airflow (CFM)</div><canvas id="chart-cfm" width="340" height="140"></canvas></div>
-      <div class="chart-box"><div class="chart-title">Temperatures (°C)</div><canvas id="chart-temps" width="340" height="140"></canvas></div>
-      <div class="chart-box"><div class="chart-title">Power (W)</div><canvas id="chart-power" width="340" height="140"></canvas></div>
     </div>
   </div>
 
