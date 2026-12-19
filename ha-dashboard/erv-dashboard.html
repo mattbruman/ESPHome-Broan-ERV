@@ -780,10 +780,34 @@ function updateFlowSpeed() {
   flow.exhaustColor = styles.getPropertyValue('--exhaust').trim() || '#ffa726';
 }
 
+const pendingSelects = new Map();
+function markSelectPending(sel) { pendingSelects.set(sel.id, Date.now()); }
+function selectPending(sel) {
+  const t = pendingSelects.get(sel.id);
+  if (t && Date.now() - t < 4000) return true;
+  pendingSelects.delete(sel.id);
+  return false;
+}
+function syncSelectOptions(sel, options) {
+  const current = Array.from(sel.options).map(o => o.value);
+  if (current.length === options.length && current.every((v, i) => v === options[i])) return;
+  sel.innerHTML = '';
+  options.forEach(o => {
+    const opt = document.createElement('option');
+    opt.value = o; opt.textContent = o;
+    sel.appendChild(opt);
+  });
+}
+
 function syncControls() {
   const mode = txt('fan_mode');
   const sel = ROOT.getElementById('fan-mode');
-  if (mode && sel && document.activeElement !== sel) sel.value = mode;
+  if (sel) {
+    const st = roles.fan_mode && hass ? hass.states[roles.fan_mode] : null;
+    const options = st && st.attributes && Array.isArray(st.attributes.options) ? st.attributes.options : null;
+    if (options && options.length) syncSelectOptions(sel, options);
+    if (mode && document.activeElement !== sel && !selectPending(sel)) sel.value = mode;
+  }
   const speed = num('fan_speed');
   const slider = ROOT.getElementById('fan-speed');
   if (speed !== null && slider && document.activeElement !== slider) {
@@ -810,8 +834,12 @@ function toggleHumiditySetpoint(show) { ROOT.getElementById('humidity-setpoint-g
 /* ==================== CONTROLS (via Home Assistant services) ==================== */
 function initControls() {
   if (controlsInited) return; controlsInited = true;
-  ROOT.getElementById('fan-mode').addEventListener('change', e =>
-    callService('select', 'select_option', { entity_id: roles.fan_mode || ENT.fan_mode, option: e.target.value }));
+  ROOT.getElementById('fan-mode').addEventListener('change', e => {
+    const sel = e.target;
+    markSelectPending(sel);
+    callService('select', 'select_option', { entity_id: roles.fan_mode || ENT.fan_mode, option: sel.value },
+      () => pendingSelects.delete(sel.id));
+  });
   const fs = ROOT.getElementById('fan-speed');
   fs.addEventListener('input', e => setText('fan-speed-value', e.target.value));
   fs.addEventListener('change', e =>
@@ -837,10 +865,10 @@ function initControls() {
       callService('button', 'press', { entity_id: ENT.btn_reset_counters });
   });
 }
-function callService(domain, service, data) {
-  if (!hass) { notify('Not connected to Home Assistant', 'error'); return; }
+function callService(domain, service, data, onError) {
+  if (!hass) { notify('Not connected to Home Assistant', 'error'); if (onError) onError(); return; }
   hass.callService(domain, service, data).then(() => notify('Command sent', 'success'))
-    .catch(err => notify('Command failed: ' + err, 'error'));
+    .catch(err => { notify('Command failed: ' + err, 'error'); if (onError) onError(); });
 }
 
 /* ==================== THEME ==================== */
