@@ -79,8 +79,8 @@ If Developer Tools → States shows different IDs, edit the `ENT` map in `erv-da
 
 ## Notes
 
-- **Responsive layout**: the dashboard adapts to the card's actual width, not just the browser window; HA section grid options use full-width/automatic-height sizing, and host-width observation reflows compact and narrow sections immediately.
-- **Compact arrangement**: the ERV image and Live Metrics remain side by side in the two-column board, including in narrow HA sections. Every section keeps its drag and resize handles, and the Device block has no heading label.
+- **Responsive layout**: the dashboard adapts to the card's actual width, not just the browser window; HA section grid options use full-width/automatic-height sizing, and host-width observation reflows compact and narrow sections immediately. At card widths of 640px or less, the board becomes a single full-width column and graphs use one column.
+- **Compact arrangement**: wider compact sections keep the ERV image and Live Metrics side by side, with drag and resize handles on every section. Narrow mobile-width sections stack the panels without overriding their saved desktop widths, and the Device block has no heading label.
 - **Sections**: the Device/cutaway section and its compact Filter readout stay expanded; Controls, Fan Reason, Live Metrics, Trends, Diagnostics, Runtime, and System collapse from their headers. Collapsed state, top-bar width, and board layout preferences are remembered across refreshes; **Reset Layout** clears them.
 - **Fan Reason**: the Fan Reason panel reads the `input_text` helper written by the air-quality blueprint (default `input_text.erv_fan_reason`). Select a different helper under **Entity overrides** in the card editor if needed.
 - The dashboard is fault-tolerant: if a browser feature (e.g. storage) is unavailable, initialization continues and any warnings are shown in a notice bar inside the card.
