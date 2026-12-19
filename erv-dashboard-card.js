@@ -541,6 +541,10 @@ async function resolveRoles() {
   preferredDevice = cardConfig.device || (best ? best[0] : null);
   const next = {};
   for (const [role, def] of Object.entries(ROLE_RULES)) next[role] = findEntity(def, allowed);
+  const overrides = cardConfig.entities || {};
+  for (const [role, id] of Object.entries(overrides)) {
+    if (id && hass.states[id]) next[role] = id;
+  }
   roles = next;
   const found = Object.values(next).filter(Boolean).length;
   const missing = Object.entries(next).filter(([, v]) => !v).map(([k]) => k);
@@ -1076,10 +1080,11 @@ class ERVDashboardCard extends HTMLElement {
 
   setConfig(config) {
     const prevDevice = cardConfig.device;
+    const prevEntities = JSON.stringify(cardConfig.entities || {});
     cardConfig = config || {};
     if (this._built) {
       applyCardTheme(cardConfig.theme || 'default');
-      if (prevDevice !== cardConfig.device) {
+      if (prevDevice !== cardConfig.device || prevEntities !== JSON.stringify(cardConfig.entities || {})) {
         resolveRoles().then(() => updateDashboard()).catch(err => console.error(err));
       }
     }
@@ -1128,6 +1133,31 @@ class ERVDashboardCardEditor extends HTMLElement {
     }));
   }
 
+  _entityOptions(role, def, current) {
+    const states = (this._hass && this._hass.states) || {};
+    const ids = new Set();
+    for (const [id, st] of Object.entries(states)) {
+      if (def.domain && !id.startsWith(def.domain + '.')) continue;
+      const raw = id + ' ' + ((st.attributes && st.attributes.friendly_name) || '');
+      const hay = (raw + ' ' + raw.replace(/[_-]+/g, ' ')).toLowerCase();
+      const attrs = st.attributes || {};
+      if (ruleMatches(def, hay) || (def.deviceClass && attrs.device_class === def.deviceClass) || id.includes('erv')) ids.add(id);
+    }
+    if (current) ids.add(current);
+    return Array.from(ids).sort().map(id =>
+      `<option value="${escapeHtml(id)}"${id === current ? ' selected' : ''}>${escapeHtml(id)}</option>`).join('');
+  }
+
+  _entityChanged(select) {
+    const role = select.dataset.ervRole;
+    const entities = Object.assign({}, this._config.entities || {});
+    if (select.value) entities[role] = select.value; else delete entities[role];
+    const config = Object.assign({}, this._config, { entities });
+    this.dispatchEvent(new CustomEvent('config-changed', {
+      detail: { config }, bubbles: true, composed: true,
+    }));
+  }
+
   _render() {
     if (!this._config) return;
     const theme = this._config.theme || 'default';
@@ -1138,6 +1168,21 @@ class ERVDashboardCardEditor extends HTMLElement {
       (this._devices || []).map(d =>
         `<option value="${escapeHtml(d.id)}"${d.id === device ? ' selected' : ''}>${escapeHtml(d.label)}</option>`)
     ).join('');
+    const overrides = this._config.entities || {};
+    const overrideCount = Object.keys(overrides).filter(k => overrides[k]).length;
+    const entityRows = Object.entries(ROLE_RULES).map(([role, def]) => {
+      const current = overrides[role] || '';
+      const auto = roles[role] || '';
+      const options = this._entityOptions(role, def, current);
+      return `<div style="margin-bottom:8px;">
+        <label style="display:block;font-size:0.85em;">${escapeHtml(role)}${auto ? ` <span style="opacity:0.6;">(auto: ${escapeHtml(auto)})</span>` : ''}</label>
+        <select data-erv-role="${escapeHtml(role)}" style="width:100%;padding:4px;">
+          <option value="">Auto</option>${options}</select></div>`;
+    }).join('');
+    const entitiesHtml = `<details style="margin-bottom:12px;"${this._detailsOpen ? ' open' : ''}>
+      <summary style="cursor:pointer;font-weight:bold;">Entity overrides (${overrideCount})</summary>
+      <div style="max-height:320px;overflow-y:auto;margin-top:8px;">${entityRows}</div>
+    </details>`;
     this.innerHTML = `
       <div style="padding:8px 0;">
         <div style="margin-bottom:12px;">
@@ -1151,9 +1196,14 @@ class ERVDashboardCardEditor extends HTMLElement {
             Entities are matched automatically by name. Pick a device to restrict the card to a single unit.
           </div>
         </div>
+        ${entitiesHtml}
       </div>`;
     this.querySelector('#erv-theme-select').addEventListener('change', e => this._valueChanged('theme', e.target.value));
     this.querySelector('#erv-device-select').addEventListener('change', e => this._valueChanged('device', e.target.value));
+    this.querySelectorAll('select[data-erv-role]').forEach(sel =>
+      sel.addEventListener('change', e => this._entityChanged(e.target)));
+    const details = this.querySelector('details');
+    if (details) details.addEventListener('toggle', () => { this._detailsOpen = details.open; });
   }
 
   async _loadDevices() {

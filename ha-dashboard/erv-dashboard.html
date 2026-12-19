@@ -556,6 +556,10 @@ async function resolveRoles() {
   preferredDevice = cardConfig.device || (best ? best[0] : null);
   const next = {};
   for (const [role, def] of Object.entries(ROLE_RULES)) next[role] = findEntity(def, allowed);
+  const overrides = cardConfig.entities || {};
+  for (const [role, id] of Object.entries(overrides)) {
+    if (id && hass.states[id]) next[role] = id;
+  }
   roles = next;
   const found = Object.values(next).filter(Boolean).length;
   const missing = Object.entries(next).filter(([, v]) => !v).map(([k]) => k);
