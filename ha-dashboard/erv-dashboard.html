@@ -128,7 +128,7 @@ header h1 { font-size:1.3em; display:flex; align-items:center; gap:10px; color:v
 .control-slider { width:100%; height:6px; border-radius:3px; background:var(--border); -webkit-appearance:none; }
 .control-slider::-webkit-slider-thumb { -webkit-appearance:none; width:18px; height:18px; border-radius:50%;
   background:var(--accent); cursor:pointer; }
-.toggle-label { display:flex; align-items:center; gap:10px; cursor:pointer; font-size:0.9em; }
+.control-group .toggle-label { display:flex; align-items:center; gap:10px; cursor:pointer; font-size:0.9em; }
 .toggle-input { display:none; }
 .toggle-slider { position:relative; width:46px; height:24px; background:var(--border); border-radius:12px; flex-shrink:0; }
 .toggle-slider:before { content:""; position:absolute; width:18px; height:18px; border-radius:50%;
@@ -297,7 +297,7 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
       </div>
     </div>
 <div class="block panel-section trends-section" data-block="trends">
-      <h2><svg class="dash-icon" viewBox="0 0 24 24"><path d="M3,14L3.5,14.07L8.07,9.5C7.89,8.85 8.06,8.11 8.59,7.59C9.37,6.8 10.63,6.8 11.41,7.59C11.94,8.11 12.11,8.85 11.93,9.5L14.5,12.07L15,12C15.18,12 15.35,12 15.5,12.07L19.07,8.5C19,8.35 19,8.18 19,8A2,2 0 0,1 21,6A2,2 0 0,1 23,8A2,2 0 0,1 21,10C20.82,10 20.65,10 20.5,9.93L16.93,13.5C17,13.65 17,13.82 17,14A2,2 0 0,1 15,16A2,2 0 0,1 13,14L13.07,13.5L10.5,10.93C10.18,11 9.82,11 9.5,10.93L4.93,15.5L5,16A2,2 0 0,1 3,18A2,2 0 0,1 1,16A2,2 0 0,1 3,14Z"/></svg> Trends <span class="hint">~6h, 1-min averages, stored in this browser</span></h2>
+      <h2><svg class="dash-icon" viewBox="0 0 24 24"><path d="M3,14L3.5,14.07L8.07,9.5C7.89,8.85 8.06,8.11 8.59,7.59C9.37,6.8 10.63,6.8 11.41,7.59C11.94,8.11 12.11,8.85 11.93,9.5L14.5,12.07L15,12C15.18,12 15.35,12 15.5,12.07L19.07,8.5C19,8.35 19,8.18 19,8A2,2 0 0,1 21,6A2,2 0 0,1 23,8A2,2 0 0,1 21,10C20.82,10 20.65,10 20.5,9.93L16.93,13.5C17,13.65 17,13.82 17,14A2,2 0 0,1 15,16A2,2 0 0,1 13,14L13.07,13.5L10.5,10.93C10.18,11 9.82,11 9.5,10.93L4.93,15.5L5,16A2,2 0 0,1 3,18A2,2 0 0,1 1,16A2,2 0 0,1 3,14Z"/></svg> Trends <span class="hint">~6h, 1-min averages, from Home Assistant history</span></h2>
       <div class="charts-grid">
         <div class="chart-box"><div class="chart-title">Airflow (CFM)</div><canvas id="chart-cfm" width="340" height="140"></canvas></div>
         <div class="chart-box"><div class="chart-title">Temperatures (°C)</div><canvas id="chart-temps" width="340" height="140"></canvas></div>
@@ -766,9 +766,15 @@ function lerpColor(a, b, t) {
   const c = pa.map((v, i) => Math.round(v + (pb[i] - v) * t));
   return `rgb(${c[0]},${c[1]},${c[2]})`;
 }
+function flowDurationForCfm(cfm) {
+  const c = Math.max(0, cfm || 0);
+  if (c <= 40) return 5;
+  if (c >= 110) return 1;
+  return 5 - (c - 40) * (4 / 70);
+}
 function updateFlowSpeed() {
   const cfm = num('total_cfm') || num('supply_cfm') || num('exhaust_cfm') || 0;
-  flow.duration = Math.max(0.6, Math.min(10, 800 / Math.max(cfm, 1)));
+  flow.duration = flowDurationForCfm(cfm);
   const styles = getComputedStyle(THEME_ROOT);
   flow.supplyColor = styles.getPropertyValue('--supply').trim() || '#42a5f5';
   flow.exhaustColor = styles.getPropertyValue('--exhaust').trim() || '#ffa726';
@@ -1035,7 +1041,11 @@ const CONFIG = { updateInterval: 2000, trendsMaxPoints: 360,
 function loadTrends() { trends = safeGetArray(CONFIG.trendsKey); }
 
 async function loadHistoryTrends() {
-  if (!hass || !hass.connection) return;
+  if (!hass) return;
+  const callWS = typeof hass.callWS === 'function'
+    ? (msg) => hass.callWS(msg)
+    : (hass.connection ? (msg) => hass.connection.sendMessage(msg) : null);
+  if (!callWS) return;
   const specs = [
     { key: 'cfm', id: roles.total_cfm },
     { key: 'tempIn', id: roles.temp_intake },
@@ -1046,14 +1056,17 @@ async function loadHistoryTrends() {
   const end = new Date();
   const start = new Date(end.getTime() - 6 * 3600 * 1000);
   const results = await Promise.all(specs.map(s =>
-    hass.connection.sendMessage({
+    callWS({
       type: 'history/get_period',
       start_time: start.toISOString(),
       end_time: end.toISOString(),
       entity_id: s.id,
       significant_changes_only: false,
       minimal_response: true,
-    }).then(res => ({ key: s.key, states: (res && res[s.id]) || [] })),
+    }).then(res => ({
+      key: s.key,
+      states: Array.isArray(res) ? res : ((res && res[s.id]) || []),
+    })),
   ));
   const buckets = new Map();
   results.forEach(({ key, states }) => {
@@ -1078,6 +1091,7 @@ async function loadHistoryTrends() {
   trends = points.slice(-CONFIG.trendsMaxPoints);
   currentMinuteBucket = trends.length ? Math.floor(trends[trends.length - 1].t / 60000) : null;
   safeSet(CONFIG.trendsKey, JSON.stringify(trends));
+  console.info(`ERV: loaded ${trends.length} trend points from Home Assistant history`);
   drawAllCharts();
 }
 function recordTrendPoint() {
