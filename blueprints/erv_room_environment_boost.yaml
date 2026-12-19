@@ -1,0 +1,124 @@
+blueprint:
+  name: ERV Room Environment Boost (Humidity & CO2)
+  description: >
+    Boosts whole-house ERV ventilation when humidity or CO2 rises in key rooms,
+    then returns to auto. Prefilled for Dining Room, Luke's Room, and Emma's Room:
+      - Dining Room humidity: sensor.home_humidity
+      - Luke's Room humidity: sensor.luke_room_sensor_humidity
+      - Luke's Room CO2: sensor.luke_co2_value
+      - Emma's Room CO2: sensor.emma_co2_value
+    (Emma's room has no humidity sensor in your export, so CO2 is used there.)
+  domain: automation
+  input:
+    dining_humidity_sensor:
+      name: Dining Room Humidity Sensor
+      selector:
+        entity:
+          domain: sensor
+          device_class: humidity
+    luke_humidity_sensor:
+      name: Luke's Room Humidity Sensor
+      selector:
+        entity:
+          domain: sensor
+          device_class: humidity
+    luke_co2_sensor:
+      name: Luke's Room CO2 Sensor
+      selector:
+        entity:
+          domain: sensor
+          device_class: carbon_dioxide
+    emma_co2_sensor:
+      name: Emma's Room CO2 Sensor
+      selector:
+        entity:
+          domain: sensor
+          device_class: carbon_dioxide
+    erv_fan_mode:
+      name: ERV Fan Mode Selector
+      selector:
+        entity:
+          domain: select
+    humidity_threshold:
+      name: Humidity Boost Threshold (%)
+      default: 55
+      selector:
+        number:
+          min: 30
+          max: 80
+          mode: box
+          unit_of_measurement: "%"
+    co2_threshold:
+      name: CO2 Boost Threshold (ppm)
+      default: 1000
+      selector:
+        number:
+          min: 600
+          max: 3000
+          mode: box
+          unit_of_measurement: ppm
+    boost_minutes:
+      name: Boost Duration (minutes)
+      default: 20
+      selector:
+        number:
+          min: 5
+          max: 90
+          mode: box
+          unit_of_measurement: min
+
+triggers:
+  - trigger: numeric_state
+    entity_id: !input dining_humidity_sensor
+    above: !input humidity_threshold
+    id: dining_humidity
+  - trigger: numeric_state
+    entity_id: !input luke_humidity_sensor
+    above: !input humidity_threshold
+    id: luke_humidity
+  - trigger: numeric_state
+    entity_id: !input luke_co2_sensor
+    above: !input co2_threshold
+    id: luke_co2
+  - trigger: numeric_state
+    entity_id: !input emma_co2_sensor
+    above: !input co2_threshold
+    id: emma_co2
+
+conditions: []
+
+actions:
+  - service: select.select_option
+    target:
+      entity_id: !input erv_fan_mode
+    data:
+      option: max
+  - service: notify.notify
+    data:
+      title: ERV Room Boost
+      message: >-
+        Humidity/CO2 elevated in a monitored room - ERV boosting for
+        {{ !input boost_minutes }} minutes.
+  - delay: "00:{{ '%02d' | format(!input boost_minutes) }}:00"
+  # Only return to auto if all rooms are back within thresholds
+  - if:
+      - condition: and
+        conditions:
+          - condition: numeric_state
+            entity_id: !input dining_humidity_sensor
+            below: !input humidity_threshold
+          - condition: numeric_state
+            entity_id: !input luke_humidity_sensor
+            below: !input humidity_threshold
+          - condition: numeric_state
+            entity_id: !input luke_co2_sensor
+            below: !input co2_threshold
+          - condition: numeric_state
+            entity_id: !input emma_co2_sensor
+            below: !input co2_threshold
+    then:
+      - service: select.select_option
+        target:
+          entity_id: !input erv_fan_mode
+        data:
+          option: auto

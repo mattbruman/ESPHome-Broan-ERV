@@ -1,0 +1,285 @@
+# House ERV Controller
+
+A comprehensive ESPHome-based controller for whole-house Energy Recovery Ventilators (ERVs) with a custom web UI.
+
+## Overview
+
+This project transforms a Waveshare ESP32-S3-Relay-6CH board into a smart ERV controller with:
+- **RS485 communication** with Broan/Nutone/Venmar/VanEE ERVs
+- **Custom web UI** with animated airflow visualization
+- **Real-time monitoring** of CFM, RPM, temperature, power, and filter life
+- **Smart features** including humidity control, boost mode, away mode, and scheduling
+
+## Hardware
+
+- **Board**: Waveshare ESP32-S3-Relay-6CH
+- **ERV**: Broan-Nutone B130H80RS (or compatible Broan/Nutone/Venmar/VanEE ERV with RS485)
+- **Connection**: RS485 via GPIO17 (TX) / GPIO18 (RX) at 38400 baud
+
+## Features
+
+### Web UI
+- 📊 **Interactive cutaway visualization** of your ERV
+- 💨 **Animated airflow particles** showing air movement when fans are running
+- 🌡️ **Temperature displays** at intake and exhaust points
+- 📈 **Real-time metrics** (CFM, RPM, power, energy)
+- 🗂️ **Filter life indicator** with visual progress bar
+- 🎛️ **Control panel** for fan mode, speed, and humidity control
+
+### Monitoring
+- Supply and exhaust fan CFM/RPM
+- Intake and exhaust temperatures
+- Power consumption (Watts)
+- Energy usage tracking (kWh)
+- Filter life remaining (days and percentage)
+- WiFi signal strength
+- Fault and warning codes
+
+### Controls
+- Fan mode selection (Off, Min, Max, Manual, Auto, Intermittent, Humidity, Turbo)
+- Variable fan speed (0-100%)
+- Humidity control with adjustable setpoint
+- Filter reset button
+- Boost mode (30-minute turbo)
+- Away mode (minimum ventilation)
+- Night setback scheduling
+
+### Smart Features
+- **Humidity-based control**: Automatically modulate ventilation based on indoor humidity
+- **Boost mode**: Temporary high-speed operation for cooking/bathroom humidity
+- **Away mode**: Reduce ventilation when home is empty
+- **Night setback**: Lower ventilation during sleeping hours
+- **Filter reminders**: Alerts when filter life is low
+- **Energy tracking**: Monitor consumption and efficiency
+
+### Analytics & Diagnostics (v2.0)
+- **Energy cost calculator**: Tracks kWh → cost (set `PRICE_PER_KWH` in `house-erv.yaml`)
+- **Heat recovery efficiency**: Sensible effectiveness % (requires outdoor temp sensor in Home Assistant — set `entity_id` in the `homeassistant` sensor block)
+- **Runtime tracking**: Total run hours plus per-mode breakdown (min/max/turbo/manual/auto/humidity/intermittent/off), resettable
+- **Historical trends**: Built-in 6-hour graphs of airflow, temperatures, and power (stored in browser); Home Assistant recorder logs all sensors long-term
+- **Filter life prediction**: Learns depletion rate from usage and predicts replacement date
+- **Self-diagnostics**: Airflow imbalance detection, fan health monitoring (low airflow, degradation, sensor faults), overall diagnostic status
+- **Dark/light theme** toggle
+- **Customizable dashboard**: Drag and rearrange side panel sections and metric cards (layout saved in browser)
+
+## Installation
+
+### 1. Hardware Setup
+
+1. Connect RS485 wires to the ERV terminal block:
+   - D+ → GPIO17 (TX)
+   - D- → GPIO18 (RX)
+   - GND → GND
+   - optionally +12V → 5V pin (with voltage regulator)
+
+2. Install the Waveshare ESP32-S3-Relay-6CH board
+
+### 2. Software Setup
+
+1. Install [ESPHome](https://esphome.io/) (via Home Assistant add-on or standalone)
+
+2. Copy project files to your ESPHome config directory:
+   ```
+   esphome/
+   ├── house-erv.yaml          # Main configuration
+   ├── secrets.yaml            # Credentials (copy from secrets.yaml.example)
+   └── www/                    # Web UI files
+       ├── index.html
+       ├── style.css
+       ├── app.js
+       └── erv-cutaway.webp
+   ```
+
+3. Edit `secrets.yaml` with your WiFi credentials and encryption key
+
+4. Compile and upload:
+   ```bash
+   esphome compile house-erv.yaml
+   esphome upload house-erv.yaml
+   ```
+
+### 3. MQTT Broker Setup (for Web UI Controls)
+
+The web UI uses MQTT for bidirectional control. You need an MQTT broker with WebSocket support.
+
+**Recommended: Mosquitto**
+
+1. Install Mosquitto on a network device (Raspberry Pi, NAS, etc.):
+   ```bash
+   # Ubuntu/Debian
+   sudo apt install mosquitto mosquitto-clients
+   ```
+
+2. Configure Mosquitto to support WebSocket (edit `/etc/mosquitto/conf.d/websockets.conf`):
+   ```
+   listener 1883
+   allow_anonymous false
+   password_file /etc/mosquitto/passwd
+   
+   listener 9001
+   protocol websockets
+   ```
+
+3. Create credentials:
+   ```bash
+   sudo mosquitto_passwd -c /etc/mosquitto/passwd mqtt_user
+   ```
+
+4. Restart Mosquitto:
+   ```bash
+   sudo systemctl restart mosquitto
+   ```
+
+5. Add broker details to `secrets.yaml`:
+   ```yaml
+   mqtt_broker: "192.168.1.100"  # Your broker IP
+   mqtt_username: "mqtt_user"
+   mqtt_password: "your_password"
+   ```
+
+6. Update `www/app.js` MQTT configuration if needed:
+   ```javascript
+   mqtt: {
+       host: window.location.hostname,  // Or your broker IP
+       port: 9001,  // WebSocket port
+       path: '/mqtt',
+       username: 'mqtt_user',
+       password: 'your_password',
+   }
+   ```
+
+### 4. Access the Web UI
+
+Once the device is connected to WiFi, navigate to:
+```
+http://<device-ip-address>/
+```
+
+The web UI will display real-time ERV data and working controls.
+
+## Home Assistant Integration
+
+This device can be fully integrated with Home Assistant:
+
+1. Add to your `configuration.yaml`:
+   ```yaml
+   esphome:
+     - host: house-erv.local
+   ```
+
+2. All sensors and controls will appear as entities
+
+3. Create automations for:
+   - Filter replacement reminders
+   - Humidity-based boost
+   - Away mode based on presence
+   - Energy usage reports
+
+4. **Historical logging**: All sensors are recorded by default. To keep long-term history, ensure the Recorder is configured in Home Assistant, then add History Graphs or a custom dashboard. Key entities for trends:
+   - `sensor.house_erv_supply_fan_cfm` / `sensor.house_erv_exhaust_fan_cfm`
+   - `sensor.house_erv_intake_temperature` / `sensor.house_erv_exhaust_temperature`
+   - `sensor.house_erv_erv_power_draw`
+
+5. **Outdoor temperature for efficiency**: Configured to use `sensor.home_weather_temp` (°F, auto-converted to °C). ERV temperature sensors are assumed to report °C — adjust the conversion if yours report °F.
+
+## Home Assistant Blueprints & Automations
+
+Four blueprints are provided in `blueprints/` (import via Settings → Automations & Scenes → Blueprints → Import Blueprint):
+
+| Blueprint | Feature | Key Entities (prefilled examples in `automations/erv_automations_prefilled.yaml`) |
+|-----------|---------|---------------------------------------------|
+| `erv_co2_control.yaml` | CO2-based control | `sensor.average_co2_home` |
+| `erv_weather_precondition.yaml` | Weather pre-conditioning | `sensor.home_weather_temp` (°F) |
+| `erv_occupancy_schedule.yaml` | Occupancy scheduling | `person.matt`, `person.andie`, `person.emma`, `person.luke` |
+| `erv_room_environment_boost.yaml` | Room humidity/CO2 boost | `sensor.home_humidity` (Dining), `sensor.luke_room_sensor_humidity`, `sensor.luke_co2_value`, `sensor.emma_co2_value` |
+
+`automations/erv_automations_prefilled.yaml` contains all four automations with your entities already filled in — paste into Developer Tools → YAML → Automations. Verify the ERV fan mode entity ID (`select.fan_mode` assumed from ESPHome naming).
+
+## Smart Automations (Home Assistant)
+
+Example automations to add in Home Assistant:
+
+```yaml
+# Boost ventilation when humidity is high
+- alias: "ERV Humidity Boost"
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.main_thermostat_current_humidity
+      above: 55
+  action:
+    - service: select.select_option
+      target:
+        entity_id: select.house_erv_fan_mode
+      data:
+        option: "humidity"
+
+# Filter replacement reminder
+- alias: "ERV Filter Reminder"
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.house_erv_filter_life_remaining
+      below: 14  # 2 weeks
+  action:
+    - service: notify.notify
+      data:
+        title: "ERV Filter Reminder"
+        message: "ERV filter has {{ states('sensor.house_erv_filter_life_remaining') }} days remaining"
+```
+
+## API Endpoints
+
+The web server exposes:
+- `GET /` - Web UI
+- `GET /json` - All sensor values as JSON
+- Static files: `/style.css`, `/app.js`, `/erv-cutaway.webp`
+
+## Troubleshooting
+
+### Communication Errors
+- Check RS485 wiring (D+ and D- may be labeled A and B, where A=D- and B=D+)
+- Verify baud rate is 38400
+- Try adding/removing termination resistor
+- Ensure good GND connection
+
+### Web UI Not Loading
+- Check device IP address
+- Verify web_server is enabled in YAML
+- Check browser console for errors
+
+### Sensors Not Updating
+- Verify ERV is powered on
+- Check RS485 connections
+- Look for alignment errors in ESPHome logs
+
+## Project Structure
+
+```
+erg-project/
+├── house-erv.yaml          # Main ESPHome configuration
+├── secrets.yaml            # Credentials template - replace with your own values (never commit real secrets)
+├── README.md               # This file
+└── www/                    # Web UI static files
+    ├── index.html          # Main page
+    ├── style.css           # Styles and animations
+    ├── app.js              # Real-time data updates
+    └── erv-cutaway.webp    # ERV cutaway image
+```
+
+## Credits
+
+- **ERV Protocol**: [nspitko/broan_erv_uart](https://github.com/nspitko/broan_erv_uart)
+- **Protocol Documentation**: [Reverse Engineering an ERV](https://spitko.net/2025/08/08/Reverse-Engineering-an-ERV/)
+- **Hardware**: Waveshare ESP32-S3-Relay-6CH
+- **ERV**: Broan-Nutone B130H80RS
+
+## License
+
+MIT License - See LICENSE file
+
+## Contributing
+
+Feel free to open issues or PRs for:
+- Additional ERV model support
+- New sensor readings
+- Web UI improvements
+- Smart feature additions

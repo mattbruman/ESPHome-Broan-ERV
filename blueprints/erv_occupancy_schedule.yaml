@@ -1,0 +1,85 @@
+blueprint:
+  name: ERV Occupancy-Based Ventilation Scheduling
+  description: >
+    Sets the ERV to Auto when anyone is home and to Min (energy-saving
+    ventilation) when everyone is away. Uses person entities.
+    Recommended: person.matt, person.andie, person.emma, person.luke.
+  domain: automation
+  input:
+    person_1:
+      name: Person 1
+      selector:
+        entity:
+          domain: person
+    person_2:
+      name: Person 2
+      selector:
+        entity:
+          domain: person
+    person_3:
+      name: Person 3 (optional - set to a person you always want included)
+      selector:
+        entity:
+          domain: person
+    erv_fan_mode:
+      name: ERV Fan Mode Selector
+      selector:
+        entity:
+          domain: select
+
+triggers:
+  - trigger: state
+    entity_id: !input person_1
+    id: person1
+  - trigger: state
+    entity_id: !input person_2
+    id: person2
+  - trigger: state
+    entity_id: !input person_3
+    id: person3
+
+conditions: []
+
+actions:
+  - choose:
+      - conditions:
+          - condition: or
+            conditions:
+              - condition: state
+                entity_id: !input person_1
+                state: home
+              - condition: state
+                entity_id: !input person_2
+                state: home
+              - condition: state
+                entity_id: !input person_3
+                state: home
+        sequence:
+          - service: select.select_option
+            target:
+              entity_id: !input erv_fan_mode
+            data:
+              option: auto
+      - conditions:
+          - condition: or
+            conditions:
+              - condition: state
+                entity_id: !input person_1
+                state: home
+              - condition: state
+                entity_id: !input person_2
+                state: home
+              - condition: state
+                entity_id: !input person_3
+                state: home
+        sequence: []
+    default:
+      - service: select.select_option
+        target:
+          entity_id: !input erv_fan_mode
+        data:
+          option: min
+      - service: notify.notify
+        data:
+          title: ERV Away Mode
+          message: Everyone is away - ERV set to MIN ventilation.

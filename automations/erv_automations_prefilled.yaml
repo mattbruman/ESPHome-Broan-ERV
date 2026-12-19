@@ -1,0 +1,185 @@
+# Prefilled ERV Automations
+# Paste into Home Assistant: Developer Tools > YAML > Automations
+# (or Settings > Automations & Scenes > Add Automation, then paste each)
+#
+# NOTE: ERV entity IDs below assume ESPHome generated them from the names in
+# house-erv.yaml (e.g. "Fan Mode" -> select.fan_mode). Verify in Developer Tools
+# > States and adjust if your IDs differ.
+
+- id: erv_co2_boost
+  alias: ERV CO2 Boost (Whole Home)
+  description: Boost ERV to max when whole-home average CO2 is high, back to auto when low.
+  triggers:
+    - trigger: numeric_state
+      entity_id: sensor.average_co2_home
+      above: 1000
+      id: high
+    - trigger: numeric_state
+      entity_id: sensor.average_co2_home
+      below: 800
+      id: low
+  actions:
+    - choose:
+        - conditions:
+            - condition: trigger
+              id: high
+          sequence:
+            - service: select.select_option
+              target:
+                entity_id: select.fan_mode
+              data:
+                option: max
+            - service: notify.notify
+              data:
+                title: ERV CO2 Boost
+                message: >-
+                  CO2 is {{ states('sensor.average_co2_home') }} ppm - ERV set to MAX.
+        - conditions:
+            - condition: trigger
+              id: low
+            - condition: state
+              entity_id: select.fan_mode
+              state: max
+          sequence:
+            - service: select.select_option
+              target:
+                entity_id: select.fan_mode
+              data:
+                option: auto
+  mode: single
+
+- id: erv_weather_precondition
+  alias: ERV Weather Pre-Conditioning Boost
+  description: Boost ERV when outdoor temp is extreme (sensor.home_weather_temp is in °F).
+  triggers:
+    - trigger: numeric_state
+      entity_id: sensor.home_weather_temp
+      below: 20
+      id: cold
+    - trigger: numeric_state
+      entity_id: sensor.home_weather_temp
+      above: 95
+      id: hot
+  actions:
+    - service: select.select_option
+      target:
+        entity_id: select.fan_mode
+      data:
+        option: max
+    - service: notify.notify
+      data:
+        title: ERV Weather Boost
+        message: >-
+          Outdoor temp {{ states('sensor.home_weather_temp') }}°F - ERV boosting 30 min.
+    - delay: "00:30:00"
+    - service: select.select_option
+      target:
+        entity_id: select.fan_mode
+      data:
+        option: auto
+  mode: single
+
+- id: erv_occupancy_schedule
+  alias: ERV Occupancy-Based Scheduling
+  description: Auto when anyone home, Min when everyone away.
+  triggers:
+    - trigger: state
+      entity_id:
+        - person.matt
+        - person.andie
+        - person.emma
+        - person.luke
+  actions:
+    - if:
+        - condition: or
+          conditions:
+            - condition: state
+              entity_id: person.matt
+              state: home
+            - condition: state
+              entity_id: person.andie
+              state: home
+            - condition: state
+              entity_id: person.emma
+              state: home
+            - condition: state
+              entity_id: person.luke
+              state: home
+      then:
+        - service: select.select_option
+          target:
+            entity_id: select.fan_mode
+          data:
+            option: auto
+      else:
+        - service: select.select_option
+          target:
+            entity_id: select.fan_mode
+          data:
+            option: min
+        - service: notify.notify
+          data:
+            title: ERV Away Mode
+            message: Everyone is away - ERV set to MIN ventilation.
+  mode: single
+
+- id: erv_room_environment_boost
+  alias: ERV Room Environment Boost (Dining Room, Luke, Emma)
+  description: >
+    Boost ERV when humidity is high in Dining Room or Luke's Room, or CO2 is
+    high in Luke's or Emma's Room. Returns to auto when all rooms are back
+    within thresholds.
+  triggers:
+    - trigger: numeric_state
+      entity_id: sensor.home_humidity
+      above: 55
+      id: dining_humidity
+    - trigger: numeric_state
+      entity_id: sensor.luke_room_sensor_humidity
+      above: 55
+      id: luke_humidity
+    - trigger: numeric_state
+      entity_id: sensor.luke_co2_value
+      above: 1000
+      id: luke_co2
+    - trigger: numeric_state
+      entity_id: sensor.emma_co2_value
+      above: 1000
+      id: emma_co2
+  actions:
+    - service: select.select_option
+      target:
+        entity_id: select.fan_mode
+      data:
+        option: max
+    - service: notify.notify
+      data:
+        title: ERV Room Boost
+        message: >-
+          Humidity/CO2 elevated in a monitored room - ERV boosting 20 min.
+          Dining RH={{ states('sensor.home_humidity') }}%,
+          Luke RH={{ states('sensor.luke_room_sensor_humidity') }}% CO2={{ states('sensor.luke_co2_value') }} ppm,
+          Emma CO2={{ states('sensor.emma_co2_value') }} ppm.
+    - delay: "00:20:00"
+    - if:
+        - condition: and
+          conditions:
+            - condition: numeric_state
+              entity_id: sensor.home_humidity
+              below: 55
+            - condition: numeric_state
+              entity_id: sensor.luke_room_sensor_humidity
+              below: 55
+            - condition: numeric_state
+              entity_id: sensor.luke_co2_value
+              below: 1000
+            - condition: numeric_state
+              entity_id: sensor.emma_co2_value
+              below: 1000
+      then:
+        - service: select.select_option
+          target:
+            entity_id: select.fan_mode
+          data:
+            option: auto
+  mode: single

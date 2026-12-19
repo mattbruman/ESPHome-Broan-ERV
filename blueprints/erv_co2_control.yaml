@@ -1,0 +1,81 @@
+blueprint:
+  name: ERV CO2-Based Ventilation Control
+  description: >
+    Automatically increases whole-house ERV ventilation when CO2 levels rise and
+    returns to auto when levels fall. Uses your average home CO2 sensor.
+    Recommended entities: sensor.average_co2_home (whole home) or a room sensor
+    such as sensor.living_room_co2 / sensor.kitchen_eco2_value / sensor.office_eco2_value.
+  domain: automation
+  input:
+    co2_sensor:
+      name: CO2 Sensor
+      description: Whole-home or primary living-area CO2 sensor (ppm)
+      selector:
+        entity:
+          domain: sensor
+          device_class: carbon_dioxide
+    erv_fan_mode:
+      name: ERV Fan Mode Selector
+      description: The ERV fan mode select entity (e.g. select.fan_mode)
+      selector:
+        entity:
+          domain: select
+    low_threshold:
+      name: Return to Auto below (ppm)
+      default: 800
+      selector:
+        number:
+          min: 400
+          max: 2000
+          mode: box
+          unit_of_measurement: ppm
+    high_threshold:
+      name: Boost to Max above (ppm)
+      default: 1000
+      selector:
+        number:
+          min: 500
+          max: 5000
+          mode: box
+          unit_of_measurement: ppm
+
+triggers:
+  - trigger: numeric_state
+    entity_id: !input co2_sensor
+    above: !input high_threshold
+    id: high
+  - trigger: numeric_state
+    entity_id: !input co2_sensor
+    below: !input low_threshold
+    id: low
+
+conditions: []
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: high
+        sequence:
+          - service: select.select_option
+            target:
+              entity_id: !input erv_fan_mode
+            data:
+              option: max
+          - service: notify.notify
+            data:
+              title: ERV CO2 Boost
+              message: >-
+                CO2 is {{ states(!input co2_sensor) }} ppm - ERV set to MAX.
+      - conditions:
+          - condition: trigger
+            id: low
+          - condition: state
+            entity_id: !input erv_fan_mode
+            state: max
+        sequence:
+          - service: select.select_option
+            target:
+              entity_id: !input erv_fan_mode
+            data:
+              option: auto

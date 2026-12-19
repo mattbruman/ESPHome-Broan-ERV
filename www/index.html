@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>House ERV Controller</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/css/materialdesignicons.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="mdi mdi-fan"></i> House ERV Controller</h1>
+            <div class="header-actions">
+                <div class="status-badge" id="status-badge">
+                    <span class="status-dot"></span>
+                    <span id="status-text">Connecting...</span>
+                </div>
+                <button id="theme-toggle" class="icon-btn" title="Toggle dark/light theme">
+                    <i class="mdi mdi-weather-night" id="theme-icon"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <!-- ERV Cutaway Visualization -->
+            <div class="erv-visualization">
+                <div class="image-container">
+                    <img src="erv-cutaway.webp" alt="ERV Cutaway View" class="erv-image" id="erv-image">
+
+                    <!-- Airflow Animation Overlays -->
+                    <div class="airflow-overlay" id="airflow-overlay">
+                        <div class="airflow-path supply-path" id="supply-path">
+                            <div class="air-particle"></div>
+                            <div class="air-particle"></div>
+                            <div class="air-particle"></div>
+                            <div class="air-particle"></div>
+                            <div class="air-particle"></div>
+                        </div>
+                        <div class="airflow-path exhaust-path" id="exhaust-path">
+                            <div class="air-particle"></div>
+                            <div class="air-particle"></div>
+                            <div class="air-particle"></div>
+                            <div class="air-particle"></div>
+                            <div class="air-particle"></div>
+                        </div>
+                    </div>
+
+                    <!-- Sensor Labels Positioned on Image -->
+                    <div class="sensor-label supply-label" id="supply-label">
+                        <div class="label-icon"><i class="mdi mdi-arrow-top-right"></i></div>
+                        <div class="label-content">
+                            <div class="label-title">Supply Air</div>
+                            <div class="label-value"><span id="supply-cfm">--</span> CFM</div>
+                            <div class="label-subvalue"><span id="supply-rpm">--</span> RPM</div>
+                        </div>
+                    </div>
+
+                    <div class="sensor-label exhaust-label" id="exhaust-label">
+                        <div class="label-icon"><i class="mdi mdi-arrow-bottom-left"></i></div>
+                        <div class="label-content">
+                            <div class="label-title">Exhaust Air</div>
+                            <div class="label-value"><span id="exhaust-cfm">--</span> CFM</div>
+                            <div class="label-subvalue"><span id="exhaust-rpm">--</span> RPM</div>
+                        </div>
+                    </div>
+
+                    <div class="temp-label temp-intake" id="temp-intake-label">
+                        <i class="mdi mdi-thermometer"></i>
+                        <span id="temp-intake">--°C</span>
+                    </div>
+
+                    <div class="temp-label temp-exhaust" id="temp-exhaust-label">
+                        <i class="mdi mdi-thermometer"></i>
+                        <span id="temp-exhaust">--°C</span>
+                    </div>
+
+                    <div class="core-label" id="core-label">
+                        <i class="mdi mdi-heat-wave"></i>
+                        <span>Δ <span id="temp-delta">--</span>°C</span>
+                    </div>
+
+                    <!-- Efficiency badge -->
+                    <div class="efficiency-badge" id="efficiency-badge">
+                        <i class="mdi mdi-leaf"></i>
+                        <span>Heat Reclaim <span id="heat-efficiency">--</span>%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Side Panel with Controls & Sensors (draggable sections) -->
+            <div class="side-panel" id="side-panel">
+
+                <div class="panel-section" id="section-controls">
+                    <h2><span class="drag-handle mdi mdi-drag-vertical"></span><i class="mdi mdi-tune"></i> Controls</h2>
+                    <div class="control-group">
+                        <label for="fan-mode">Fan Mode</label>
+                        <select id="fan-mode" class="control-select">
+                            <option value="off">Off</option>
+                            <option value="min">Min</option>
+                            <option value="max">Max</option>
+                            <option value="manual">Manual</option>
+                            <option value="auto">Auto</option>
+                            <option value="intermittent">Intermittent</option>
+                            <option value="humidity">Humidity</option>
+                            <option value="turbo">Turbo</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label for="fan-speed">Fan Speed: <span id="fan-speed-value">--</span>%</label>
+                        <input type="range" id="fan-speed" class="control-slider" min="0" max="100" value="50">
+                    </div>
+                    <div class="control-group">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="humidity-control" class="toggle-input">
+                            <span class="toggle-slider"></span>
+                            Humidity Control
+                        </label>
+                    </div>
+                    <div class="control-group" id="humidity-setpoint-group" style="display: none;">
+                        <label for="humidity-setpoint">Humidity Setpoint: <span id="humidity-setpoint-value">--</span>%</label>
+                        <input type="range" id="humidity-setpoint" class="control-slider" min="30" max="60" value="45">
+                    </div>
+                    <button id="filter-reset-btn" class="btn btn-warning">
+                        <i class="mdi mdi-air-filter"></i> Reset Filter
+                    </button>
+                    <button id="boost-btn" class="btn btn-boost">
+                        <i class="mdi mdi-fan-fast"></i> Boost (30 min)
+                    </button>
+                </div>
+
+                <div class="panel-section" id="section-metrics">
+                    <h2><span class="drag-handle mdi mdi-drag-vertical"></span><i class="mdi mdi-chart-line"></i> Live Metrics <span class="hint">drag cards to rearrange</span></h2>
+                    <div class="metrics-grid" id="metrics-grid">
+                        <div class="metric-card" id="metric-power" draggable="true">
+                            <div class="metric-icon power"><i class="mdi mdi-lightning-bolt"></i></div>
+                            <div class="metric-info">
+                                <div class="metric-value"><span id="power">--</span> W</div>
+                                <div class="metric-label">Power Draw</div>
+                            </div>
+                        </div>
+                        <div class="metric-card" id="metric-energy" draggable="true">
+                            <div class="metric-icon energy"><i class="mdi mdi-chart-areaspline"></i></div>
+                            <div class="metric-info">
+                                <div class="metric-value"><span id="energy-total">--</span> kWh</div>
+                                <div class="metric-label">Energy (since reset)</div>
+                            </div>
+                        </div>
+                        <div class="metric-card" id="metric-cost" draggable="true">
+                            <div class="metric-icon cost"><i class="mdi mdi-currency-usd"></i></div>
+                            <div class="metric-info">
+                                <div class="metric-value">$<span id="energy-cost">--</span></div>
+                                <div class="metric-label">Energy Cost</div>
+                            </div>
+                        </div>
+                        <div class="metric-card" id="metric-airflow" draggable="true">
+                            <div class="metric-icon airflow"><i class="mdi mdi-air-filter"></i></div>
+                            <div class="metric-info">
+                                <div class="metric-value"><span id="total-cfm">--</span> CFM</div>
+                                <div class="metric-label">Total Airflow</div>
+                            </div>
+                        </div>
+                        <div class="metric-card" id="metric-wifi" draggable="true">
+                            <div class="metric-icon wifi"><i class="mdi mdi-wifi"></i></div>
+                            <div class="metric-info">
+                                <div class="metric-value"><span id="wifi-signal">--</span> dB</div>
+                                <div class="metric-label">WiFi Signal</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-section" id="section-filter">
+                    <h2><span class="drag-handle mdi mdi-drag-vertical"></span><i class="mdi mdi-air-filter"></i> Filter Status</h2>
+                    <div class="filter-status">
+                        <div class="filter-bar-container">
+                            <div class="filter-bar">
+                                <div class="filter-bar-fill" id="filter-bar-fill"></div>
+                            </div>
+                            <div class="filter-info">
+                                <span id="filter-percentage">--</span>% remaining
+                                (<span id="filter-days">--</span> days) |
+                                Status: <span id="filter-status">--</span>
+                            </div>
+                            <div class="filter-prediction">
+                                <i class="mdi mdi-calendar-clock"></i>
+                                Predicted replacement: <span id="filter-prediction">Collecting data...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-section" id="section-diagnostics">
+                    <h2><span class="drag-handle mdi mdi-drag-vertical"></span><i class="mdi mdi-stethoscope"></i> Diagnostics</h2>
+                    <div class="info-list">
+                        <div class="info-item">
+                            <span class="info-label">Overall:</span>
+                            <span class="info-value" id="diagnostic-status">--</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Fan Health:</span>
+                            <span class="info-value" id="fan-health">--</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Airflow Balance:</span>
+                            <span class="info-value"><span id="airflow-imbalance">--</span>% (<span id="balance-status">--</span>)</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Supply CFM/RPM:</span>
+                            <span class="info-value" id="supply-eff">--</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Exhaust CFM/RPM:</span>
+                            <span class="info-value" id="exhaust-eff">--</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Fault / Warning:</span>
+                            <span class="info-value"><span id="fault-status">--</span> / <span id="warning-status">--</span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-section" id="section-runtime">
+                    <h2><span class="drag-handle mdi mdi-drag-vertical"></span><i class="mdi mdi-timer"></i> Runtime (since reset)</h2>
+                    <div class="info-list">
+                        <div class="info-item">
+                            <span class="info-label">Total Run Time:</span>
+                            <span class="info-value"><span id="run-total">--</span> h</span>
+                        </div>
+                        <div class="info-item"><span class="info-label">Min mode:</span><span class="info-value"><span id="run-min">--</span> h</span></div>
+                        <div class="info-item"><span class="info-label">Max mode:</span><span class="info-value"><span id="run-max">--</span> h</span></div>
+                        <div class="info-item"><span class="info-label">Turbo mode:</span><span class="info-value"><span id="run-turbo">--</span> h</span></div>
+                        <div class="info-item"><span class="info-label">Manual mode:</span><span class="info-value"><span id="run-manual">--</span> h</span></div>
+                        <div class="info-item"><span class="info-label">Auto mode:</span><span class="info-value"><span id="run-auto">--</span> h</span></div>
+                        <div class="info-item"><span class="info-label">Humidity mode:</span><span class="info-value"><span id="run-humidity">--</span> h</span></div>
+                        <div class="info-item"><span class="info-label">Intermittent:</span><span class="info-value"><span id="run-int">--</span> h</span></div>
+                        <div class="info-item"><span class="info-label">Off / Standby:</span><span class="info-value"><span id="run-off">--</span> h</span></div>
+                    </div>
+                    <button id="reset-counters-btn" class="btn btn-secondary">
+                        <i class="mdi mdi-restart"></i> Reset Counters
+                    </button>
+                </div>
+
+                <div class="panel-section" id="section-system">
+                    <h2><span class="drag-handle mdi mdi-drag-vertical"></span><i class="mdi mdi-information"></i> System Info</h2>
+                    <div class="info-list">
+                        <div class="info-item">
+                            <span class="info-label">Model:</span>
+                            <span class="info-value" id="erv-model">--</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Firmware:</span>
+                            <span class="info-value" id="erv-firmware">--</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Active Mode:</span>
+                            <span class="info-value" id="active-mode">--</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Historical Trends (feature 1: local time-series graphs; HA recorder also records all sensors) -->
+        <div class="panel-section trends-section">
+            <h2><i class="mdi mdi-chart-timeline-variant"></i> Trends <span class="hint">last ~6 hours, 1-minute averages, stored in this browser</span></h2>
+            <div class="charts-grid">
+                <div class="chart-box">
+                    <div class="chart-title">Airflow (CFM)</div>
+                    <canvas id="chart-cfm" width="340" height="140"></canvas>
+                </div>
+                <div class="chart-box">
+                    <div class="chart-title">Temperatures (°C)</div>
+                    <canvas id="chart-temps" width="340" height="140"></canvas>
+                </div>
+                <div class="chart-box">
+                    <div class="chart-title">Power (W)</div>
+                    <canvas id="chart-power" width="340" height="140"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>House ERV Controller v2.0 | ESP32-S3 + Broan ERV</p>
+            <button id="layout-reset" class="btn btn-secondary btn-small">
+                <i class="mdi mdi-restore"></i> Reset Dashboard Layout
+            </button>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
