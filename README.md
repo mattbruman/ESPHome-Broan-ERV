@@ -186,7 +186,7 @@ This device can be fully integrated with Home Assistant:
 
 ## Home Assistant Blueprints & Automations
 
-Four blueprints are provided in `blueprints/` (import via Settings → Automations & Scenes → Blueprints → Import Blueprint):
+Five blueprints are provided in `blueprints/` (import via Settings → Automations & Scenes → Blueprints → Import Blueprint):
 
 | Blueprint | Feature | Key Entities (prefilled examples in `automations/erv_automations_prefilled.yaml`) |
 |-----------|---------|---------------------------------------------|
@@ -194,8 +194,11 @@ Four blueprints are provided in `blueprints/` (import via Settings → Automatio
 | `erv_weather_precondition.yaml` | Weather pre-conditioning | `sensor.home_weather_temp` (°F) |
 | `erv_occupancy_schedule.yaml` | Occupancy scheduling | `person.matt`, `person.andie`, `person.emma`, `person.luke` |
 | `erv_room_environment_boost.yaml` | Room humidity/CO2 boost | `sensor.home_humidity` (Dining), `sensor.luke_room_sensor_humidity`, `sensor.luke_co2_value`, `sensor.emma_co2_value` |
+| `erv_air_quality_control.yaml` | CO2, TVOC, humidity, and PM2.5 control with a dashboard fan reason | Select all applicable sensors and the ERV fan mode; optionally choose the fan-reason `input_text` helper |
 
-`automations/erv_automations_prefilled.yaml` contains all four automations with your entities already filled in — paste into Developer Tools → YAML → Automations. Verify the ERV fan mode entity ID (`select.fan_mode` assumed from ESPHome naming).
+`automations/erv_automations_prefilled.yaml` contains the four original prefilled automations with your entities already filled in — paste into Developer Tools → YAML → Automations. Verify the ERV fan mode entity ID (`select.fan_mode` assumed from ESPHome naming).
+
+The air-quality blueprint is imported and configured separately. Create an `input_text` helper named **ERV Fan Reason** with entity ID `input_text.erv_fan_reason`, or choose another `input_text` helper in the blueprint's **Fan Reason helper** input. The dashboard's **Fan Reason** panel reads that helper; use **Entity overrides** in the card editor if you choose a non-default helper.
 
 ## Smart Automations (Home Assistant)
 
