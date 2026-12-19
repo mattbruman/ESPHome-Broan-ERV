@@ -26,6 +26,8 @@ This project transforms a Waveshare ESP32-S3-Relay-6CH board into a smart ERV co
 - 🗂️ **Filter life indicator** with visual progress bar
 - 🎛️ **Control panel** for fan mode, speed, and humidity control
 
+> **Home Assistant dashboard:** A ready-made HACS (Marketplace) card is included — see [`ha-dashboard/README.md`](ha-dashboard/README.md) to install the animated ERV dashboard inside Home Assistant as `custom:erv-dashboard-card` (no recompile needed).
+
 ### Monitoring
 - Supply and exhaust fan CFM/RPM
 - Intake and exhaust temperatures

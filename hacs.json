@@ -1,0 +1,6 @@
+{
+  "name": "ERV Dashboard Card",
+  "render_readme": true,
+  "filename": "erv-dashboard-card.js",
+  "homeassistant": "2024.1.0"
+}
