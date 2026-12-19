@@ -47,8 +47,6 @@ body { min-height:100vh; }
 header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;
   padding:10px 14px; background:var(--bg-panel); border-radius:15px; }
 header h1 { font-size:1.3em; display:flex; align-items:center; gap:10px; color:var(--accent); }
-header h1 i { animation:spin 3s linear infinite; }
-@keyframes spin { from{transform:rotate(0)} to{transform:rotate(360deg)} }
 .header-actions { display:flex; align-items:center; gap:10px; }
 .icon-btn { background:var(--input-bg); border:1px solid var(--border); color:var(--text);
   width:38px; height:38px; border-radius:10px; font-size:1.2em; cursor:pointer; }
@@ -64,7 +62,9 @@ header h1 i { animation:spin 3s linear infinite; }
   background:var(--error); color:#fff; font-size:0.9em; }
 
 /* ==================== LAYOUT ==================== */
-.main-content { display:grid; grid-template-columns:2fr 1fr; gap:12px; margin-bottom:12px; }
+.main-content { display:grid; grid-template-columns:2fr 1fr; gap:12px; margin-bottom:12px; align-items:start; }
+.left-column, .right-column { display:flex; flex-direction:column; gap:12px; min-width:0; }
+.left-column > *, .right-column > * { margin-bottom:0; }
 @media (max-width:1024px){ .main-content{ grid-template-columns:1fr; } }
 .panel-section { background:var(--bg-panel); border-radius:15px; padding:12px; margin-bottom:12px; }
 .panel-section h2 { font-size:1.05em; margin-bottom:12px; display:flex; align-items:center; gap:8px; color:var(--accent); }
@@ -77,30 +77,27 @@ header h1 i { animation:spin 3s linear infinite; }
 .image-container { position:relative; width:100%; border-radius:15px; overflow:hidden; background:var(--bg-image); container-type:inline-size; }
 .erv-image { width:100%; height:auto; display:block; }
 .airflow-overlay { position:absolute; inset:0; pointer-events:none; }
-.airflow-path { position:absolute; opacity:0; transition:opacity 0.5s; }
+.airflow-path { position:absolute; inset:0; opacity:0; transition:opacity 0.5s; }
 .airflow-path.active { opacity:1; }
-.supply-path { top:25%; left:5%; width:90%; height:30px; }
-.supply-path .air-particle { position:absolute; width:20px; height:20px;
-  background:radial-gradient(circle,var(--supply),#1e88e5); border-radius:50%;
-  box-shadow:0 0 10px var(--supply),0 0 20px var(--supply); animation:flowRight 3s linear infinite; }
-.supply-path .air-particle:nth-child(2){animation-delay:0.6s} .supply-path .air-particle:nth-child(3){animation-delay:1.2s}
-.supply-path .air-particle:nth-child(4){animation-delay:1.8s} .supply-path .air-particle:nth-child(5){animation-delay:2.4s}
-@keyframes flowRight { 0%{left:0%;transform:translateY(-50%) scale(0.8);opacity:0} 10%{opacity:1} 90%{opacity:1}
-  100%{left:100%;transform:translateY(-50%) scale(1.2);opacity:0} }
-.exhaust-path { bottom:25%; right:5%; width:90%; height:30px; }
-.exhaust-path .air-particle { position:absolute; width:20px; height:20px;
-  background:radial-gradient(circle,var(--exhaust),#fb8c00); border-radius:50%;
-  box-shadow:0 0 10px var(--exhaust),0 0 20px var(--exhaust); animation:flowLeft 3s linear infinite; }
-.exhaust-path .air-particle:nth-child(2){animation-delay:0.6s} .exhaust-path .air-particle:nth-child(3){animation-delay:1.2s}
-.exhaust-path .air-particle:nth-child(4){animation-delay:1.8s} .exhaust-path .air-particle:nth-child(5){animation-delay:2.4s}
-@keyframes flowLeft { 0%{right:0%;transform:translateY(-50%) scale(0.8);opacity:0} 10%{opacity:1} 90%{opacity:1}
-  100%{right:100%;transform:translateY(-50%) scale(1.2);opacity:0} }
+.air-particle { position:absolute; width:clamp(10px,3cqw,22px); height:clamp(10px,3cqw,22px); border-radius:50%; }
+.supply-path .air-particle { background:radial-gradient(circle,var(--supply),#1e88e5);
+  box-shadow:0 0 10px var(--supply),0 0 20px var(--supply); animation:flowSupply 3.5s linear infinite; }
+.supply-path .air-particle:nth-child(2){animation-delay:0.7s} .supply-path .air-particle:nth-child(3){animation-delay:1.4s}
+.supply-path .air-particle:nth-child(4){animation-delay:2.1s} .supply-path .air-particle:nth-child(5){animation-delay:2.8s}
+.exhaust-path .air-particle { background:radial-gradient(circle,var(--exhaust),#fb8c00);
+  box-shadow:0 0 10px var(--exhaust),0 0 20px var(--exhaust); animation:flowExhaust 3.5s linear infinite; }
+.exhaust-path .air-particle:nth-child(2){animation-delay:0.7s} .exhaust-path .air-particle:nth-child(3){animation-delay:1.4s}
+.exhaust-path .air-particle:nth-child(4){animation-delay:2.1s} .exhaust-path .air-particle:nth-child(5){animation-delay:2.8s}
+@keyframes flowSupply { 0%{left:0%;top:26%;transform:scale(0.8);opacity:0} 10%{opacity:1} 90%{opacity:1}
+  100%{left:100%;top:74%;transform:scale(1.2);opacity:0} }
+@keyframes flowExhaust { 0%{left:100%;top:26%;transform:scale(0.8);opacity:0} 10%{opacity:1} 90%{opacity:1}
+  100%{left:0%;top:74%;transform:scale(1.2);opacity:0} }
 
 /* --- On-image labels: high contrast + scale with image size --- */
 .sensor-label { position:absolute; display:flex; align-items:center; gap:10px; gap:clamp(4px,1.5cqw,10px); padding:10px 14px; padding:clamp(6px,2cqw,12px) clamp(8px,2.5cqw,16px);
   background:var(--bg-label); border-radius:12px; border:2px solid; box-shadow:0 4px 15px var(--shadow); backdrop-filter:blur(4px); }
 .supply-label { top:10%; left:5%; border-color:var(--supply); }
-.exhaust-label { bottom:10%; right:5%; border-color:var(--exhaust); }
+.exhaust-label { top:10%; right:5%; border-color:var(--exhaust); }
 .label-icon { width:36px; height:36px; width:clamp(26px,7cqw,42px); height:clamp(26px,7cqw,42px); display:flex; align-items:center; justify-content:center;
   border-radius:10px; font-size:1.3em; font-size:clamp(1rem,4.5cqw,1.5rem); }
 .supply-label .label-icon { background:rgba(66,165,245,0.25); color:var(--supply); }
@@ -112,15 +109,16 @@ header h1 i { animation:spin 3s linear infinite; }
 .temp-label { position:absolute; display:flex; align-items:center; gap:6px; padding:6px 10px; padding:clamp(4px,1.5cqw,8px) clamp(6px,2cqw,12px);
   background:var(--bg-label); border-radius:8px; font-size:0.85em; font-size:clamp(0.65rem,3.2cqw,1rem); font-weight:600; text-shadow:0 1px 3px rgba(0,0,0,0.9); }
 .temp-intake { top:45%; left:3%; color:var(--supply); }
-.temp-exhaust { bottom:45%; right:3%; color:var(--exhaust); }
+.temp-exhaust { top:45%; right:3%; color:var(--exhaust); }
 .core-label { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); display:flex;
   align-items:center; gap:8px; padding:8px 14px; padding:clamp(4px,2cqw,8px) clamp(8px,3cqw,14px); background:var(--core); color:#fff;
   border-radius:10px; font-weight:bold; font-size:0.85em; font-size:clamp(0.65rem,3.4cqw,1rem); text-shadow:0 1px 3px rgba(0,0,0,0.6); }
-.efficiency-badge { position:absolute; top:3%; right:3%; display:flex; align-items:center; gap:6px;
+.efficiency-badge { position:absolute; bottom:3%; right:3%; display:flex; align-items:center; gap:6px;
   padding:6px 12px; padding:clamp(3px,1.5cqw,6px) clamp(6px,2.5cqw,12px); background:var(--core); color:#fff; border-radius:10px; font-size:0.8em; font-size:clamp(0.6rem,3cqw,0.9rem); font-weight:600; }
 
 /* ==================== SIDE PANEL ==================== */
-.side-panel { display:flex; flex-direction:column; }
+.side-panel { display:flex; flex-direction:column; gap:12px; }
+.side-panel > .panel-section { margin-bottom:0; }
 .panel-section { background:var(--bg-panel); border-radius:15px; padding:12px; margin-bottom:12px; }
 .control-group { margin-bottom:12px; }
 .control-group label { display:block; margin-bottom:6px; font-size:0.85em; opacity:0.9; }
@@ -170,7 +168,7 @@ header h1 i { animation:spin 3s linear infinite; }
 .info-value { font-weight:600; color:var(--accent); text-align:right; font-size:0.85em; }
 
 /* ==================== TRENDS ==================== */
-.trends-section { margin-bottom:20px; }
+.trends-section { margin-bottom:0; }
 .charts-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:10px; }
 .chart-box { background:var(--input-bg); border-radius:10px; padding:10px; }
 .chart-title { font-size:0.8em; margin-bottom:6px; opacity:0.8; text-align:center; }
@@ -196,7 +194,7 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
   <div class="ha-notice" id="ha-notice"></div>
 
   <header>
-    <h1><i class="mdi mdi-fan"></i> House ERV</h1>
+    <h1><i class="mdi mdi-hvac"></i> House ERV</h1>
     <div class="header-actions">
       <div class="status-badge" id="status-badge"><span class="status-dot"></span><span id="status-text">Connecting...</span></div>
       <button id="theme-toggle" class="icon-btn" title="Toggle dark/light (Default theme)"><i class="mdi mdi-white-balance-sunny" id="theme-icon"></i></button>
@@ -204,6 +202,7 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
   </header>
 
   <div class="main-content">
+    <div class="left-column">
     <div class="erv-visualization">
       <div class="image-container">
         <img src="erv-cutaway-transparent.webp" alt="ERV Cutaway" class="erv-image">
@@ -218,7 +217,7 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
           </div>
         </div>
         <div class="sensor-label supply-label">
-          <div class="label-icon"><i class="mdi mdi-arrow-top-right"></i></div>
+          <div class="label-icon"><i class="mdi mdi-arrow-bottom-right"></i></div>
           <div><div class="label-title">Supply Air</div>
             <div class="label-value"><span id="supply-cfm">--</span> CFM</div>
             <div class="label-subvalue"><span id="supply-rpm">--</span> RPM</div></div>
@@ -229,14 +228,12 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
             <div class="label-value"><span id="exhaust-cfm">--</span> CFM</div>
             <div class="label-subvalue"><span id="exhaust-rpm">--</span> RPM</div></div>
         </div>
-        <div class="temp-label temp-intake"><i class="mdi mdi-thermometer"></i><span id="temp-intake">--°C</span></div>
-        <div class="temp-label temp-exhaust"><i class="mdi mdi-thermometer"></i><span id="temp-exhaust">--°C</span></div>
+        <div class="temp-label temp-intake"><i class="mdi mdi-thermometer-low"></i><span id="temp-intake">--°C</span></div>
+        <div class="temp-label temp-exhaust"><i class="mdi mdi-thermometer-high"></i><span id="temp-exhaust">--°C</span></div>
         <div class="core-label"><i class="mdi mdi-heat-wave"></i><span>Δ <span id="temp-delta">--</span>°C</span></div>
         <div class="efficiency-badge"><i class="mdi mdi-leaf"></i><span>Heat Reclaim <span id="heat-efficiency">--</span>%</span></div>
       </div>
     </div>
-
-    <div class="side-panel" id="side-panel">
       <div class="panel-section" id="section-controls">
         <h2><span class="drag-handle mdi mdi-drag-vertical"></span><i class="mdi mdi-tune"></i> Controls</h2>
         <div class="control-group"><label>Fan Mode</label>
@@ -253,12 +250,22 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
         <div class="control-group" id="humidity-setpoint-group" style="display:none">
           <label>Humidity Setpoint: <span id="humidity-setpoint-value">--</span>%</label>
           <input type="range" id="humidity-setpoint" class="control-slider" min="30" max="55" value="45"></div>
-        <button id="filter-reset-btn" class="btn btn-warning"><i class="mdi mdi-air-filter"></i> Reset Filter</button>
-        <button id="boost-btn" class="btn btn-boost"><i class="mdi mdi-fan-fast"></i> Boost (30 min)</button>
+        <button id="filter-reset-btn" class="btn btn-warning"><i class="mdi mdi-filter-remove"></i> Reset Filter</button>
+        <button id="boost-btn" class="btn btn-boost"><i class="mdi mdi-fan-plus"></i> Boost (30 min)</button>
       </div>
-
+    </div>
+    <div class="right-column">
+  <div class="panel-section trends-section">
+    <h2><i class="mdi mdi-chart-timeline-variant"></i> Trends <span class="hint">~6h, 1-min averages, stored in this browser</span></h2>
+    <div class="charts-grid">
+      <div class="chart-box"><div class="chart-title">Airflow (CFM)</div><canvas id="chart-cfm" width="340" height="140"></canvas></div>
+      <div class="chart-box"><div class="chart-title">Temperatures (°C)</div><canvas id="chart-temps" width="340" height="140"></canvas></div>
+      <div class="chart-box"><div class="chart-title">Power (W)</div><canvas id="chart-power" width="340" height="140"></canvas></div>
+    </div>
+  </div>
+    <div class="side-panel" id="side-panel">
       <div class="panel-section" id="section-metrics">
-        <h2><span class="drag-handle mdi mdi-drag-vertical"></span><i class="mdi mdi-chart-line"></i> Live Metrics</h2>
+        <h2><span class="drag-handle mdi mdi-drag-vertical"></span><i class="mdi mdi-gauge"></i> Live Metrics</h2>
         <div class="metrics-grid" id="metrics-grid">
           <div class="metric-card" id="metric-power" draggable="true">
             <div class="metric-icon power"><i class="mdi mdi-lightning-bolt"></i></div>
@@ -270,7 +277,7 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
             <div class="metric-icon cost"><i class="mdi mdi-currency-usd"></i></div>
             <div><div class="metric-value">$<span id="energy-cost">--</span></div><div class="metric-label">Energy Cost</div></div></div>
           <div class="metric-card" id="metric-airflow" draggable="true">
-            <div class="metric-icon airflow"><i class="mdi mdi-air-filter"></i></div>
+            <div class="metric-icon airflow"><i class="mdi mdi-weather-windy"></i></div>
             <div><div class="metric-value"><span id="total-cfm">--</span> CFM</div><div class="metric-label">Total Airflow</div></div></div>
           <div class="metric-card" id="metric-wifi" draggable="true">
             <div class="metric-icon wifi"><i class="mdi mdi-wifi"></i></div>
@@ -306,7 +313,7 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
           <div class="info-item"><span class="info-label">Auto / Humidity:</span><span class="info-value"><span id="run-auto">--</span> / <span id="run-humidity">--</span> h</span></div>
           <div class="info-item"><span class="info-label">Intermittent / Off:</span><span class="info-value"><span id="run-int">--</span> / <span id="run-off">--</span> h</span></div>
         </div>
-        <button id="reset-counters-btn" class="btn btn-secondary"><i class="mdi mdi-restart"></i> Reset Counters</button>
+        <button id="reset-counters-btn" class="btn btn-secondary"><i class="mdi mdi-refresh"></i> Reset Counters</button>
       </div>
 
       <div class="panel-section" id="section-system">
@@ -318,14 +325,6 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
         </div>
       </div>
     </div>
-  </div>
-
-  <div class="panel-section trends-section">
-    <h2><i class="mdi mdi-chart-timeline-variant"></i> Trends <span class="hint">~6h, 1-min averages, stored in this browser</span></h2>
-    <div class="charts-grid">
-      <div class="chart-box"><div class="chart-title">Airflow (CFM)</div><canvas id="chart-cfm" width="340" height="140"></canvas></div>
-      <div class="chart-box"><div class="chart-title">Temperatures (°C)</div><canvas id="chart-temps" width="340" height="140"></canvas></div>
-      <div class="chart-box"><div class="chart-title">Power (W)</div><canvas id="chart-power" width="340" height="140"></canvas></div>
     </div>
   </div>
 
