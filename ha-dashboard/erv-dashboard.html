@@ -39,6 +39,8 @@
 body, .container { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
   background:var(--bg-gradient); color:var(--text); }
 body { min-height:100vh; }
+:host(.transparent-background), :host(.transparent-background) .container,
+body.transparent-background, body.transparent-background .container { background:transparent !important; }
 .container { max-width:1200px; margin:0 auto; width:100%; padding:10px; box-sizing:border-box; container-type:inline-size; }
 .dash-icon { width:1em; height:1em; fill:currentColor; display:inline-block; vertical-align:-0.125em; }
 
@@ -119,6 +121,14 @@ header h1 { font-size:1.3em; display:flex; align-items:center; gap:10px; color:v
 .board > .panel-section { margin-bottom:0; }
 .column > .panel-section { margin-bottom:0; }
 .panel-section h2 { font-size:1.05em; margin-bottom:12px; display:flex; align-items:center; gap:8px; color:var(--accent); }
+.device-header { font-size:1.05em; margin-bottom:10px; display:flex; align-items:center; gap:8px; color:var(--accent); }
+.section-toggle { width:100%; display:flex; align-items:center; gap:8px; padding:0; border:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.section-toggle:focus-visible { outline:2px solid var(--accent); outline-offset:4px; border-radius:4px; }
+.section-content { min-width:0; }
+.section-chevron { width:7px; height:7px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(45deg); margin-left:auto; flex-shrink:0; transition:transform 0.2s; }
+.collapsible-section.collapsed > h2 { margin-bottom:0; }
+.collapsible-section.collapsed .section-content { display:none; }
+.collapsible-section.collapsed .section-chevron { transform:rotate(-45deg); }
 .hint { font-size:0.65em; font-weight:normal; opacity:0.5; margin-left:auto; }
 
 .control-group { margin-bottom:12px; }
@@ -159,6 +169,11 @@ header h1 { font-size:1.3em; display:flex; align-items:center; gap:10px; color:v
 .filter-info { text-align:center; font-size:0.85em; margin-bottom:8px; }
 .filter-prediction { display:flex; align-items:center; justify-content:center; gap:6px; font-size:0.8em;
   padding:6px; background:var(--input-bg); border-radius:8px; }
+.filter-section { margin-top:6px; padding:4px 6px; background:var(--input-bg); border-radius:8px;
+  display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; }
+.filter-section .filter-bar { flex:0 0 100%; height:10px; margin-bottom:0; }
+.filter-section .filter-info { font-size:0.6em; margin-bottom:0; text-align:left; }
+.filter-section .filter-prediction { font-size:0.55em; padding:2px 4px; gap:4px; }
 
 .info-list { display:flex; flex-direction:column; gap:6px; }
 .info-item { display:flex; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid var(--border-soft); }
@@ -222,6 +237,7 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
   <div class="board" id="board">
     <div class="column" id="column-left" data-column="left">
 <div class="block erv-visualization" data-block="image">
+      <h2 class="device-header"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M8.58 14C8.3 13.55 8.11 13.03 8.06 12.5H15.94C15.89 13.03 15.7 13.55 15.47 14H8.58M12 16C10.97 16 10.08 15.61 9.38 15H14.63C13.92 15.61 13.03 16 12 16M12 8C13.03 8 13.92 8.39 14.63 9H9.38C10.08 8.39 10.97 8 12 8M8.58 10H15.42C15.7 10.45 15.89 10.97 15.94 11.5H8.06C8.11 10.97 8.3 10.45 8.58 10M3 3V21H21V3H3M12 18C8.67 18 6 15.33 6 12S8.67 6 12 6 18 8.67 18 12 15.33 18 12 18Z"/></svg> Device</h2>
       <div class="image-container">
         <img src="erv-cutaway-transparent.webp" alt="ERV Cutaway" class="erv-image">
         <svg class="airflow-overlay" viewBox="0 0 1167 1094" preserveAspectRatio="none">
@@ -259,6 +275,11 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
         <div class="core-label"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M8.5 4.5L5.4 9.5L8.5 14.7L5.2 20.5L3.4 19.6L6.1 14.7L3 9.5L6.7 3.6L8.5 4.5M14.7 4.4L11.6 9.5L14.7 14.5L11.4 20.3L9.6 19.4L12.3 14.5L9.2 9.5L12.9 3.5L14.7 4.4M21 4.4L17.9 9.5L21 14.5L17.7 20.3L15.9 19.4L18.6 14.5L15.5 9.5L19.2 3.5L21 4.4"/></svg><span>Δ <span id="temp-delta">--</span>°C</span></div>
         <div class="efficiency-badge"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M17,8C8,10 5.9,16.17 3.82,21.34L5.71,22L6.66,19.7C7.14,19.87 7.64,20 8,20C19,20 22,3 22,3C21,5 14,5.25 9,6.25C4,7.25 2,11.5 2,13.5C2,15.5 3.75,17.25 3.75,17.25C7,8 17,8 17,8Z"/></svg><span>Heat Reclaim <span id="heat-efficiency">--</span>%</span></div>
       </div>
+      <div class="filter-section" data-filter-section>
+      <div class="filter-bar"><div class="filter-bar-fill" id="filter-bar-fill"></div></div>
+      <div class="filter-info"><span id="filter-percentage">--</span>% remaining (<span id="filter-days">--</span> days) | <span id="filter-status">--</span></div>
+      <div class="filter-prediction"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M15,13H16.5V15.82L18.94,17.23L18.19,18.53L15,16.69V13M19,8H5V19H9.67C9.24,18.09 9,17.07 9,16A7,7 0 0,1 16,9C17.07,9 18.09,9.24 19,9.67V8M5,21C3.89,21 3,20.1 3,19V5C3,3.89 3.89,3 5,3H6V1H8V3H16V1H18V3H19A2,2 0 0,1 21,5V11.1C22.24,12.36 23,14.09 23,16A7,7 0 0,1 16,23C14.09,23 12.36,22.24 11.1,21H5M16,11.15A4.85,4.85 0 0,0 11.15,16C11.15,18.68 13.32,20.85 16,20.85A4.85,4.85 0 0,0 20.85,16C20.85,13.32 18.68,11.15 16,11.15Z"/></svg> Predicted replacement: <span id="filter-prediction">Collecting data...</span></div>
+      </div>
     </div>
 <div class="block panel-section" data-block="controls" id="section-controls">
       <h2><svg class="dash-icon" viewBox="0 0 24 24"><path d="M3,17V19H9V17H3M3,5V7H13V5H3M13,21V19H21V17H13V15H11V21H13M7,9V11H3V13H7V15H9V9H7M21,13V11H11V13H21M15,9H17V7H21V5H17V3H15V9Z"/></svg> Controls</h2>
@@ -278,12 +299,6 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
         <input type="range" id="humidity-setpoint" class="control-slider" min="30" max="55" value="45"></div>
       <button id="filter-reset-btn" class="btn btn-warning"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M14.76,20.83L17.6,18L14.76,15.17L16.17,13.76L19,16.57L21.83,13.76L23.24,15.17L20.43,18L23.24,20.83L21.83,22.24L19,19.4L16.17,22.24L14.76,20.83M12,12V19.88C12.04,20.18 11.94,20.5 11.71,20.71C11.32,21.1 10.69,21.1 10.3,20.71L8.29,18.7C8.06,18.47 7.96,18.16 8,17.87V12H7.97L2.21,4.62C1.87,4.19 1.95,3.56 2.38,3.22C2.57,3.08 2.78,3 3,3V3H17V3C17.22,3 17.43,3.08 17.62,3.22C18.05,3.56 18.13,4.19 17.79,4.62L12.03,12H12Z"/></svg> Reset Filter</button>
       <button id="boost-btn" class="btn btn-boost"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M13 19C13 17.59 13.5 16.3 14.3 15.28C14.17 14.97 14.03 14.65 13.86 14.34C14.26 14 14.57 13.59 14.77 13.11C15.26 13.21 15.78 13.39 16.25 13.67C17.07 13.25 18 13 19 13C20.05 13 21.03 13.27 21.89 13.74C21.95 13.37 22 12.96 22 12.5C22 8.92 18.03 8.13 14.33 10.13C14 9.73 13.59 9.42 13.11 9.22C13.3 8.29 13.74 7.24 14.73 6.75C17.09 5.57 17 2 12.5 2C8.93 2 8.14 5.96 10.13 9.65C9.72 9.97 9.4 10.39 9.21 10.87C8.28 10.68 7.23 10.25 6.73 9.26C5.56 6.89 2 7 2 11.5C2 15.07 5.95 15.85 9.64 13.87C9.96 14.27 10.39 14.59 10.88 14.79C10.68 15.71 10.24 16.75 9.26 17.24C6.9 18.42 7 22 11.5 22C12.31 22 13 21.78 13.5 21.41C13.19 20.67 13 19.86 13 19M12 13C11.43 13 11 12.55 11 12S11.43 11 12 11C12.54 11 13 11.45 13 12S12.54 13 12 13M20 15V18H23V20H20V23H18V20H15V18H18V15H20Z"/></svg> Boost (30 min)</button>
-    </div>
-<div class="block panel-section" data-block="filter" id="section-filter">
-      <h2><svg class="dash-icon" viewBox="0 0 24 24"><path d="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,16A1,1 0 0,1 2,15A1,1 0 0,1 3,14C3.82,14 4.47,14.08 5,14.21V12.3C4.54,12.12 3.95,12 3,12A1,1 0 0,1 2,11A1,1 0 0,1 3,10C3.82,10 4.47,10.08 5,10.21V8.3C4.54,8.12 3.95,8 3,8A1,1 0 0,1 2,7A1,1 0 0,1 3,6C3.82,6 4.47,6.08 5,6.21V4A2,2 0 0,1 7,2H17A2,2 0 0,1 19,4V6.16C20.78,6.47 21.54,7.13 21.71,7.29C22.1,7.68 22.1,8.32 21.71,8.71C21.32,9.1 20.8,9.09 20.29,8.71V8.71C20.29,8.71 19.25,8 17,8C15.74,8 14.91,8.41 13.95,8.9C12.91,9.41 11.74,10 10,10C9.64,10 9.31,10 9,9.96V7.95C9.3,8 9.63,8 10,8C11.26,8 12.09,7.59 13.05,7.11C14.09,6.59 15.27,6 17,6V4H7V20H17V18C18.5,18 18.97,18.29 19,18.31M17,10C15.27,10 14.09,10.59 13.05,11.11C12.09,11.59 11.26,12 10,12C9.63,12 9.3,12 9,11.95V13.96C9.31,14 9.64,14 10,14C11.74,14 12.91,13.41 13.95,12.9C14.91,12.42 15.74,12 17,12C19.25,12 20.29,12.71 20.29,12.71V12.71C20.8,13.1 21.32,13.1 21.71,12.71C22.1,12.32 22.1,11.69 21.71,11.29C21.5,11.08 20.25,10 17,10M17,14C15.27,14 14.09,14.59 13.05,15.11C12.09,15.59 11.26,16 10,16C9.63,16 9.3,16 9,15.95V17.96C9.31,18 9.64,18 10,18C11.74,18 12.91,17.41 13.95,16.9C14.91,16.42 15.74,16 17,16C19.25,16 20.29,16.71 20.29,16.71V16.71C20.8,17.1 21.32,17.1 21.71,16.71C22.1,16.32 22.1,15.69 21.71,15.29C21.5,15.08 20.25,14 17,14Z"/></svg> Filter</h2>
-      <div class="filter-bar"><div class="filter-bar-fill" id="filter-bar-fill"></div></div>
-      <div class="filter-info"><span id="filter-percentage">--</span>% remaining (<span id="filter-days">--</span> days) | <span id="filter-status">--</span></div>
-      <div class="filter-prediction"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M15,13H16.5V15.82L18.94,17.23L18.19,18.53L15,16.69V13M19,8H5V19H9.67C9.24,18.09 9,17.07 9,16A7,7 0 0,1 16,9C17.07,9 18.09,9.24 19,9.67V8M5,21C3.89,21 3,20.1 3,19V5C3,3.89 3.89,3 5,3H6V1H8V3H16V1H18V3H19A2,2 0 0,1 21,5V11.1C22.24,12.36 23,14.09 23,16A7,7 0 0,1 16,23C14.09,23 12.36,22.24 11.1,21H5M16,11.15A4.85,4.85 0 0,0 11.15,16C11.15,18.68 13.32,20.85 16,20.85A4.85,4.85 0 0,0 20.85,16C20.85,13.32 18.68,11.15 16,11.15Z"/></svg> Predicted replacement: <span id="filter-prediction">Collecting data...</span></div>
     </div>
     </div>
     <div class="col-splitter" id="col-splitter" title="Drag to resize columns"></div>
@@ -462,6 +477,12 @@ function applyCardTheme(name) {
   if (name && name !== 'default' && THEMES[name]) host.classList.add('theme-' + name);
   safeSet('erv_ha_card_theme', name || 'default');
 }
+function applyCardBackground() {
+  const host = CARD_HOST || document.body;
+  const transparent = cardConfig.transparent === true;
+  host.classList.toggle('transparent-background', transparent);
+  host.style.background = transparent ? 'transparent' : 'var(--bg-gradient)';
+}
 
 /* ==================== FEATURE VISIBILITY ==================== */
 function featureEnabled(name) {
@@ -476,9 +497,10 @@ function applyFeatures() {
   toggle('.core-label', featureEnabled('temp_delta'));
   toggle('.efficiency-badge', featureEnabled('heat_efficiency'));
   toggle('.airflow-overlay', featureEnabled('airflow'));
-  ['controls', 'metrics', 'trends', 'filter', 'diagnostics', 'runtime', 'system'].forEach(block => {
+  ['controls', 'metrics', 'trends', 'diagnostics', 'runtime', 'system'].forEach(block => {
     toggle(`[data-block="${block}"]`, featureEnabled(block));
   });
+  toggle('[data-filter-section]', featureEnabled('filter'));
 }
 
 /* ==================== SAFE STORAGE ==================== */
@@ -617,6 +639,7 @@ async function initDashboard() {
     try { fn(); } catch (e) { errors.push(name + ': ' + e.message); console.error('ERV init ' + name, e); }
   };
   applyCardTheme(cardConfig.theme || safeGet('erv_ha_card_theme') || 'default');
+  applyCardBackground();
   step('theme', initTheme);
   step('layout', initLayout);
   step('features', applyFeatures);
@@ -927,16 +950,45 @@ function renderDebug() {
 /* ==================== BOARD LAYOUT (two columns, drag anywhere + resize) ==================== */
 const BOARD_LAYOUT_KEY = 'erv_ha_board_layout';
 const DEFAULT_LAYOUT = {
-  left: ['image', 'controls', 'filter'],
+  left: ['image', 'controls'],
   right: ['metrics', 'trends', 'diagnostics', 'runtime', 'system'],
   leftWidth: 60
 };
 let draggedBlock = null;
 
+function initCollapsibleSections() {
+  const board = ROOT.getElementById('board');
+  if (!board) return;
+  board.querySelectorAll('.block.panel-section').forEach(block => {
+    const heading = block.querySelector(':scope > h2');
+    if (!heading || block.querySelector(':scope > .section-content')) return;
+    const content = document.createElement('div');
+    content.className = 'section-content';
+    content.id = `section-${block.dataset.block}-content`;
+    Array.from(block.children).forEach(child => {
+      if (child !== heading) content.appendChild(child);
+    });
+    block.appendChild(content);
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'section-toggle';
+    toggle.setAttribute('aria-expanded', 'true');
+    toggle.setAttribute('aria-controls', content.id);
+    toggle.innerHTML = heading.innerHTML + '<span class="section-chevron" aria-hidden="true"></span>';
+    heading.innerHTML = '';
+    heading.appendChild(toggle);
+    block.classList.add('collapsible-section');
+    toggle.addEventListener('click', () => {
+      const collapsed = block.classList.toggle('collapsed');
+      toggle.setAttribute('aria-expanded', String(!collapsed));
+    });
+  });
+}
 function initLayout() {
   if (layoutInited) return; layoutInited = true;
   const board = ROOT.getElementById('board');
   if (!board) return;
+  initCollapsibleSections();
   board.querySelectorAll('.block').forEach(block => {
     if (!block.querySelector(':scope > .block-handle')) {
       const handle = document.createElement('span');

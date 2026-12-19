@@ -71,6 +71,7 @@ If Developer Tools → States shows different IDs, edit the `ENT` map in `erv-da
 ## How it works
 
 - **HACS card**: the dashboard is embedded directly in `erv-dashboard-card.js`. It receives the `hass` object straight from Home Assistant — no iframe, no external file paths, nothing to 404.
+- **Appearance**: set `transparent: true` in the card config, or enable **Transparent card background** in the editor, to remove the outer card/container background. Individual panels keep their own backgrounds.
 - **Data**: every 2 seconds it reads entity states from `hass.states`. The standalone HTML version (iframe option) reads them through the same-origin `home-assistant` element instead.
 - **Controls**: fan mode, fan speed, humidity control/setpoint, filter reset, boost, and counter reset call Home Assistant services (`select.select_option`, `number.set_value`, `switch.turn_on/off`, `button.press`) through `hass.callService`.
 - **Trends**: loaded from Home Assistant's recorder history and refreshed periodically; live updates are kept in memory only. Filter prediction and layout preferences use the browser's `localStorage`.
@@ -79,6 +80,7 @@ If Developer Tools → States shows different IDs, edit the `ENT` map in `erv-da
 ## Notes
 
 - **Responsive layout**: the dashboard adapts to the card's actual width, not just the browser window; panels stack in embedded or narrow cards, the container is capped for large screens, and the on-image labels scale with the image size.
+- **Sections**: the Device/cutaway section and its compact Filter readout stay expanded; Controls, Live Metrics, Trends, Diagnostics, Runtime, and System collapse from their headers.
 - The dashboard is fault-tolerant: if a browser feature (e.g. storage) is unavailable, initialization continues and any warnings are shown in a notice bar inside the card.
 - The page loads the Material Design Icons font from a CDN; an internet connection is needed for icons (all other functionality works offline).
 - If your ESPHome entity IDs differ, only the `ENT` map needs editing — everything else works as-is.
