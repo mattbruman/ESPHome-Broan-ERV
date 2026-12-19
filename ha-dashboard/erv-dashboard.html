@@ -218,16 +218,16 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
             <path id="exhaustCurve" d="M 0 309 C 9 310 0 333 55 318 C 153 303 433 252 586 219 C 739 186 898 156 973 120 C 1048 84 1026 20 1036 0" fill="none"/>
           </defs>
           <g class="airflow-path" id="supply-path">
-            <path class="flow-arrow supply-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"><animate attributeName="fill" values="#42a5f5;#ffa726" dur="4s" repeatCount="indefinite" begin="0s"/><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="0s"><mpath href="#supply"/></animateMotion></path>
-            <path class="flow-arrow supply-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"><animate attributeName="fill" values="#42a5f5;#ffa726" dur="4s" repeatCount="indefinite" begin="1s"/><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="1s"><mpath href="#supply"/></animateMotion></path>
-            <path class="flow-arrow supply-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"><animate attributeName="fill" values="#42a5f5;#ffa726" dur="4s" repeatCount="indefinite" begin="2s"/><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="2s"><mpath href="#supply"/></animateMotion></path>
-            <path class="flow-arrow supply-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"><animate attributeName="fill" values="#42a5f5;#ffa726" dur="4s" repeatCount="indefinite" begin="3s"/><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="3s"><mpath href="#supply"/></animateMotion></path>
+            <path class="flow-arrow supply-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"></path>
+            <path class="flow-arrow supply-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"></path>
+            <path class="flow-arrow supply-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"></path>
+            <path class="flow-arrow supply-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"></path>
           </g>
           <g class="airflow-path" id="exhaust-path">
-            <path class="flow-arrow exhaust-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"><animate attributeName="fill" values="#ffa726;#42a5f5" dur="4s" repeatCount="indefinite" begin="0s"/><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="0s"><mpath href="#exhaust"/></animateMotion></path>
-            <path class="flow-arrow exhaust-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"><animate attributeName="fill" values="#ffa726;#42a5f5" dur="4s" repeatCount="indefinite" begin="1s"/><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="1s"><mpath href="#exhaust"/></animateMotion></path>
-            <path class="flow-arrow exhaust-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"><animate attributeName="fill" values="#ffa726;#42a5f5" dur="4s" repeatCount="indefinite" begin="2s"/><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="2s"><mpath href="#exhaust"/></animateMotion></path>
-            <path class="flow-arrow exhaust-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"><animate attributeName="fill" values="#ffa726;#42a5f5" dur="4s" repeatCount="indefinite" begin="3s"/><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" begin="3s"><mpath href="#exhaust"/></animateMotion></path>
+            <path class="flow-arrow exhaust-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"></path>
+            <path class="flow-arrow exhaust-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"></path>
+            <path class="flow-arrow exhaust-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"></path>
+            <path class="flow-arrow exhaust-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"></path>
           </g>
         </svg>
         <div class="sensor-label supply-label">
@@ -561,6 +561,10 @@ async function resolveRoles() {
   const missing = Object.entries(next).filter(([, v]) => !v).map(([k]) => k);
   console.info(`ERV: auto-discovered ${found}/${Object.keys(ROLE_RULES).length} entities (device: ${preferredDevice || 'any'})`);
   if (missing.length) console.warn('ERV: unmatched roles:', missing.join(', '));
+  const unavailable = Object.entries(next)
+    .filter(([, id]) => id && hass.states[id] && ['unavailable', 'unknown'].includes(hass.states[id].state))
+    .map(([k]) => k);
+  if (unavailable.length) console.warn('ERV: matched but unavailable:', unavailable.join(', '));
 }
 
 function state(key) {
@@ -583,6 +587,7 @@ async function initDashboard() {
   step('layout', initLayout);
   step('controls', initControls);
   step('debug', initDebug);
+  step('flow', initFlow);
   step('trends', loadTrends);
   step('filterLog', loadFilterLog);
   try { await resolveRoles(); } catch (e) { errors.push('discovery: ' + e.message); console.error(e); }
@@ -689,18 +694,60 @@ function updateERVStatus(running) {
   ROOT.getElementById('exhaust-path').classList.toggle('active', running);
 }
 
+const flow = { supply: null, exhaust: null, duration: 4,
+  supplyColor: '#42a5f5', exhaustColor: '#ffa726', rafId: null };
+
+function initFlow() {
+  const setup = (groupId, curveId) => {
+    const curve = ROOT.getElementById(curveId);
+    const group = ROOT.getElementById(groupId);
+    const arrows = Array.from(ROOT.querySelectorAll(`#${groupId} .flow-arrow`));
+    if (!curve || !group || !arrows.length || typeof curve.getTotalLength !== 'function') return null;
+    return { curve, group, arrows, length: curve.getTotalLength(), phase: 0 };
+  };
+  flow.supply = setup('supply-path', 'supplyCurve');
+  flow.exhaust = setup('exhaust-path', 'exhaustCurve');
+  if (!flow.rafId) flow.rafId = requestAnimationFrame(animateFlow);
+}
+function animateFlow(time) {
+  flow.rafId = requestAnimationFrame(animateFlow);
+  if (!flow.lastTime) flow.lastTime = time;
+  const dt = Math.min(0.1, (time - flow.lastTime) / 1000);
+  flow.lastTime = time;
+  animateStream(flow.supply, dt, flow.supplyColor, flow.exhaustColor);
+  animateStream(flow.exhaust, dt, flow.exhaustColor, flow.supplyColor);
+}
+function animateStream(stream, dt, from, to) {
+  if (!stream || !stream.group.classList.contains('active')) return;
+  stream.phase = (stream.phase + dt / flow.duration) % 1;
+  stream.arrows.forEach((arrow, i) => {
+    const phase = (stream.phase + i / stream.arrows.length) % 1;
+    const dist = phase * stream.length;
+    const p = stream.curve.getPointAtLength(dist);
+    const p2 = stream.curve.getPointAtLength(Math.min(stream.length, dist + 2));
+    const angle = Math.atan2(p2.y - p.y, p2.x - p.x) * 180 / Math.PI;
+    arrow.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${angle.toFixed(1)})`);
+    arrow.style.fill = lerpColor(from, to, phase);
+  });
+}
+function parseHex(c) {
+  const m = /^#([0-9a-f]{6})$/i.exec((c || '').trim());
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function lerpColor(a, b, t) {
+  const pa = parseHex(a), pb = parseHex(b);
+  if (!pa || !pb) return a;
+  const c = pa.map((v, i) => Math.round(v + (pb[i] - v) * t));
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
+}
 function updateFlowSpeed() {
   const cfm = num('total_cfm') || num('supply_cfm') || num('exhaust_cfm') || 0;
-  const dur = Math.max(0.6, Math.min(10, 800 / Math.max(cfm, 1))).toFixed(2) + 's';
+  flow.duration = Math.max(0.6, Math.min(10, 800 / Math.max(cfm, 1)));
   const styles = getComputedStyle(THEME_ROOT);
-  const supply = styles.getPropertyValue('--supply').trim() || '#42a5f5';
-  const exhaust = styles.getPropertyValue('--exhaust').trim() || '#ffa726';
-  ROOT.querySelectorAll('#supply-path animateMotion, #exhaust-path animateMotion, #supply-path animate, #exhaust-path animate')
-    .forEach(am => am.setAttribute('dur', dur));
-  ROOT.querySelectorAll('#supply-path animate[attributeName="fill"]')
-    .forEach(a => a.setAttribute('values', supply + ';' + exhaust));
-  ROOT.querySelectorAll('#exhaust-path animate[attributeName="fill"]')
-    .forEach(a => a.setAttribute('values', exhaust + ';' + supply));
+  flow.supplyColor = styles.getPropertyValue('--supply').trim() || '#42a5f5';
+  flow.exhaustColor = styles.getPropertyValue('--exhaust').trim() || '#ffa726';
 }
 
 function syncControls() {
@@ -794,8 +841,10 @@ function initDebug() {
 function renderDebug() {
   const rows = Object.keys(ROLE_RULES).map(role => {
     const id = roles[role];
+    const st = id && hass ? hass.states[id] : null;
+    const status = id ? (st ? ' = ' + st.state : ' (not in states)') : '';
     return `<div class="info-item"><span class="info-label">${role}</span>` +
-      `<span class="info-value">${id || 'NOT FOUND'}</span></div>`;
+      `<span class="info-value">${id || 'NOT FOUND'}${status}</span></div>`;
   }).join('');
   ROOT.getElementById('debug-content').innerHTML =
     `<p>States available: ${hass ? Object.keys(hass.states).length : 0} | Device: ${preferredDevice || 'any'}` +
@@ -1042,7 +1091,10 @@ function notify(message, type = 'info') {
   setTimeout(() => toast.remove(), 3000);
 }
 
-window.addEventListener('beforeunload', () => { if (updateTimer) clearInterval(updateTimer); });
+window.addEventListener('beforeunload', () => {
+  if (updateTimer) clearInterval(updateTimer);
+  if (flow.rafId) cancelAnimationFrame(flow.rafId);
+});
 </script>
 </body>
 </html>
