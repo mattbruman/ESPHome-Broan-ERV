@@ -7,7 +7,7 @@
 <link href="https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/css/materialdesignicons.min.css" rel="stylesheet">
 <style>
 /* ==================== THEMES ==================== */
-:root, [data-theme="dark"] {
+:root, :host, [data-theme="dark"], :host([data-theme="dark"]) {
   --bg-gradient: linear-gradient(135deg,#1a1a2e 0%,#16213e 100%);
   --bg-panel: rgba(255,255,255,0.05); --bg-panel-solid:#1a1a2e; --bg-image:#0d0d1a;
   --bg-label: rgba(10,10,20,0.95); --text:#e0e0e0; --text-dim:rgba(224,224,224,0.7);
@@ -16,7 +16,7 @@
   --supply:#42a5f5; --exhaust:#ffa726; --success:#66bb6a; --warning:#ffa726; --error:#ef5350;
   --core:rgba(156,39,176,0.9);
 }
-[data-theme="light"] {
+[data-theme="light"], :host([data-theme="light"]) {
   --bg-gradient:linear-gradient(135deg,#e3f2fd 0%,#f5f5f5 100%);
   --bg-panel:rgba(255,255,255,0.75); --bg-panel-solid:#ffffff; --bg-image:#ffffff;
   --bg-label:rgba(255,255,255,0.95); --text:#1a1a2e; --text-dim:rgba(26,26,46,0.65);
@@ -26,26 +26,27 @@
   --core:rgba(126,47,142,0.9);
 }
 /* ---- Card theme presets (variables override the defaults above) ---- */
-.theme-cyberpunk{--bg-gradient:linear-gradient(135deg,#0d0221,#2a0a3a);--bg-panel:rgba(255,42,109,0.08);--bg-panel-solid:#0d0221;--bg-label:rgba(13,2,33,0.95);--text:#e6e6fa;--text-dim:rgba(230,230,250,0.65);--accent:#05d9e8;--border:rgba(5,217,232,0.35);--border-soft:rgba(255,42,109,0.2);--input-bg:rgba(255,42,109,0.1);--supply:#05d9e8;--exhaust:#ff2a6d;--success:#f9f002;--warning:#f9f002;--error:#ff2a6d;--core:#ff2a6d;}
-.theme-lcars{--bg-gradient:#000000;--bg-panel:rgba(255,156,0,0.08);--bg-panel-solid:#000000;--bg-label:rgba(0,0,0,0.95);--text:#ffcc99;--text-dim:rgba(255,204,153,0.65);--accent:#ff9c00;--border:rgba(255,156,0,0.4);--border-soft:rgba(204,153,204,0.25);--input-bg:rgba(255,156,0,0.12);--supply:#ff9c00;--exhaust:#cc99cc;--success:#99cc66;--warning:#ff9c00;--error:#ff6666;--core:#cc99cc;}
-.theme-pipboy{--bg-gradient:#050d05;--bg-panel:rgba(51,255,51,0.06);--bg-panel-solid:#050d05;--bg-label:rgba(0,10,0,0.95);--text:#33ff33;--text-dim:rgba(51,255,51,0.6);--accent:#33ff33;--border:rgba(51,255,51,0.35);--border-soft:rgba(51,255,51,0.15);--input-bg:rgba(51,255,51,0.08);--supply:#33ff33;--exhaust:#99ff99;--success:#33ff33;--warning:#ffff33;--error:#ff5555;--core:#33ff33;font-family:"Courier New",monospace;}
-.theme-pipboy-amber{--bg-gradient:#0d0a02;--bg-panel:rgba(255,176,0,0.06);--bg-panel-solid:#0d0a02;--bg-label:rgba(10,7,0,0.95);--text:#ffb000;--text-dim:rgba(255,176,0,0.6);--accent:#ffb000;--border:rgba(255,176,0,0.35);--border-soft:rgba(255,176,0,0.15);--input-bg:rgba(255,176,0,0.08);--supply:#ffb000;--exhaust:#ffd966;--success:#ffb000;--warning:#ffd966;--error:#ff5555;--core:#ffb000;font-family:"Courier New",monospace;}
-.theme-matrix{--bg-gradient:#000000;--bg-panel:rgba(0,255,65,0.05);--bg-panel-solid:#000000;--bg-label:rgba(0,0,0,0.95);--text:#00ff41;--text-dim:rgba(0,255,65,0.55);--accent:#00ff41;--border:rgba(0,255,65,0.35);--border-soft:rgba(0,255,65,0.12);--input-bg:rgba(0,255,65,0.07);--supply:#00ff41;--exhaust:#008f11;--success:#00ff41;--warning:#00ff41;--error:#ff4444;--core:#00ff41;font-family:"Courier New",monospace;}
-.theme-tron{--bg-gradient:linear-gradient(135deg,#000814,#001524);--bg-panel:rgba(41,182,246,0.07);--bg-panel-solid:#000814;--bg-label:rgba(0,8,20,0.95);--text:#b3e5fc;--text-dim:rgba(179,229,252,0.6);--accent:#29b6f6;--border:rgba(41,182,246,0.4);--border-soft:rgba(41,182,246,0.15);--input-bg:rgba(41,182,246,0.08);--supply:#00e5ff;--exhaust:#ff9100;--success:#00e5ff;--warning:#ff9100;--error:#ff5252;--core:#29b6f6;}
-.theme-nostromo{--bg-gradient:#0d0a05;--bg-panel:rgba(230,149,0,0.07);--bg-panel-solid:#0d0a05;--bg-label:rgba(13,10,5,0.95);--text:#ffcc80;--text-dim:rgba(255,204,128,0.6);--accent:#e69500;--border:rgba(230,149,0,0.35);--border-soft:rgba(230,149,0,0.15);--input-bg:rgba(230,149,0,0.08);--supply:#e69500;--exhaust:#ffcc80;--success:#e69500;--warning:#ffcc80;--error:#ff5555;--core:#e69500;font-family:"Courier New",monospace;}
-.theme-synthwave{--bg-gradient:linear-gradient(135deg,#10002b,#3c096c);--bg-panel:rgba(255,42,109,0.08);--bg-panel-solid:#10002b;--bg-label:rgba(16,0,43,0.95);--text:#e0aaff;--text-dim:rgba(224,170,255,0.65);--accent:#ff2a6d;--border:rgba(255,42,109,0.35);--border-soft:rgba(5,217,232,0.2);--input-bg:rgba(123,44,191,0.15);--supply:#05d9e8;--exhaust:#ff2a6d;--success:#05d9e8;--warning:#ff2a6d;--error:#ff2a6d;--core:#7b2cbf;}
-.theme-hal{--bg-gradient:linear-gradient(135deg,#0a0a0a,#1a0a0a);--bg-panel:rgba(255,68,68,0.06);--bg-panel-solid:#0a0a0a;--bg-label:rgba(10,5,5,0.95);--text:#ffb3b3;--text-dim:rgba(255,179,179,0.6);--accent:#ff4444;--border:rgba(255,68,68,0.35);--border-soft:rgba(255,68,68,0.15);--input-bg:rgba(255,68,68,0.08);--supply:#ff6666;--exhaust:#cc3333;--success:#ff6666;--warning:#ff4444;--error:#ff4444;--core:#ff4444;}
-.theme-flux{--bg-gradient:linear-gradient(135deg,#05070f,#0d1330);--bg-panel:rgba(255,215,0,0.06);--bg-panel-solid:#05070f;--bg-label:rgba(5,7,15,0.95);--text:#fff3b0;--text-dim:rgba(255,243,176,0.6);--accent:#ffd700;--border:rgba(255,215,0,0.35);--border-soft:rgba(255,215,0,0.15);--input-bg:rgba(255,215,0,0.08);--supply:#ffd700;--exhaust:#ff9800;--success:#ffd700;--warning:#ff9800;--error:#ff5555;--core:#ffd700;}
+.theme-cyberpunk,:host(.theme-cyberpunk){--bg-gradient:linear-gradient(135deg,#0d0221,#2a0a3a);--bg-panel:rgba(255,42,109,0.08);--bg-panel-solid:#0d0221;--bg-label:rgba(13,2,33,0.95);--text:#e6e6fa;--text-dim:rgba(230,230,250,0.65);--accent:#05d9e8;--border:rgba(5,217,232,0.35);--border-soft:rgba(255,42,109,0.2);--input-bg:rgba(255,42,109,0.1);--supply:#05d9e8;--exhaust:#ff2a6d;--success:#f9f002;--warning:#f9f002;--error:#ff2a6d;--core:#ff2a6d;}
+.theme-lcars,:host(.theme-lcars){--bg-gradient:#000000;--bg-panel:rgba(255,156,0,0.08);--bg-panel-solid:#000000;--bg-label:rgba(0,0,0,0.95);--text:#ffcc99;--text-dim:rgba(255,204,153,0.65);--accent:#ff9c00;--border:rgba(255,156,0,0.4);--border-soft:rgba(204,153,204,0.25);--input-bg:rgba(255,156,0,0.12);--supply:#ff9c00;--exhaust:#cc99cc;--success:#99cc66;--warning:#ff9c00;--error:#ff6666;--core:#cc99cc;}
+.theme-pipboy,:host(.theme-pipboy){--bg-gradient:#050d05;--bg-panel:rgba(51,255,51,0.06);--bg-panel-solid:#050d05;--bg-label:rgba(0,10,0,0.95);--text:#33ff33;--text-dim:rgba(51,255,51,0.6);--accent:#33ff33;--border:rgba(51,255,51,0.35);--border-soft:rgba(51,255,51,0.15);--input-bg:rgba(51,255,51,0.08);--supply:#33ff33;--exhaust:#99ff99;--success:#33ff33;--warning:#ffff33;--error:#ff5555;--core:#33ff33;font-family:"Courier New",monospace;}
+.theme-pipboy-amber,:host(.theme-pipboy-amber){--bg-gradient:#0d0a02;--bg-panel:rgba(255,176,0,0.06);--bg-panel-solid:#0d0a02;--bg-label:rgba(10,7,0,0.95);--text:#ffb000;--text-dim:rgba(255,176,0,0.6);--accent:#ffb000;--border:rgba(255,176,0,0.35);--border-soft:rgba(255,176,0,0.15);--input-bg:rgba(255,176,0,0.08);--supply:#ffb000;--exhaust:#ffd966;--success:#ffb000;--warning:#ffd966;--error:#ff5555;--core:#ffb000;font-family:"Courier New",monospace;}
+.theme-matrix,:host(.theme-matrix){--bg-gradient:#000000;--bg-panel:rgba(0,255,65,0.05);--bg-panel-solid:#000000;--bg-label:rgba(0,0,0,0.95);--text:#00ff41;--text-dim:rgba(0,255,65,0.55);--accent:#00ff41;--border:rgba(0,255,65,0.35);--border-soft:rgba(0,255,65,0.12);--input-bg:rgba(0,255,65,0.07);--supply:#00ff41;--exhaust:#008f11;--success:#00ff41;--warning:#00ff41;--error:#ff4444;--core:#00ff41;font-family:"Courier New",monospace;}
+.theme-tron,:host(.theme-tron){--bg-gradient:linear-gradient(135deg,#000814,#001524);--bg-panel:rgba(41,182,246,0.07);--bg-panel-solid:#000814;--bg-label:rgba(0,8,20,0.95);--text:#b3e5fc;--text-dim:rgba(179,229,252,0.6);--accent:#29b6f6;--border:rgba(41,182,246,0.4);--border-soft:rgba(41,182,246,0.15);--input-bg:rgba(41,182,246,0.08);--supply:#00e5ff;--exhaust:#ff9100;--success:#00e5ff;--warning:#ff9100;--error:#ff5252;--core:#29b6f6;}
+.theme-nostromo,:host(.theme-nostromo){--bg-gradient:#0d0a05;--bg-panel:rgba(230,149,0,0.07);--bg-panel-solid:#0d0a05;--bg-label:rgba(13,10,5,0.95);--text:#ffcc80;--text-dim:rgba(255,204,128,0.6);--accent:#e69500;--border:rgba(230,149,0,0.35);--border-soft:rgba(230,149,0,0.15);--input-bg:rgba(230,149,0,0.08);--supply:#e69500;--exhaust:#ffcc80;--success:#e69500;--warning:#ffcc80;--error:#ff5555;--core:#e69500;font-family:"Courier New",monospace;}
+.theme-synthwave,:host(.theme-synthwave){--bg-gradient:linear-gradient(135deg,#10002b,#3c096c);--bg-panel:rgba(255,42,109,0.08);--bg-panel-solid:#10002b;--bg-label:rgba(16,0,43,0.95);--text:#e0aaff;--text-dim:rgba(224,170,255,0.65);--accent:#ff2a6d;--border:rgba(255,42,109,0.35);--border-soft:rgba(5,217,232,0.2);--input-bg:rgba(123,44,191,0.15);--supply:#05d9e8;--exhaust:#ff2a6d;--success:#05d9e8;--warning:#ff2a6d;--error:#ff2a6d;--core:#7b2cbf;}
+.theme-hal,:host(.theme-hal){--bg-gradient:linear-gradient(135deg,#0a0a0a,#1a0a0a);--bg-panel:rgba(255,68,68,0.06);--bg-panel-solid:#0a0a0a;--bg-label:rgba(10,5,5,0.95);--text:#ffb3b3;--text-dim:rgba(255,179,179,0.6);--accent:#ff4444;--border:rgba(255,68,68,0.35);--border-soft:rgba(255,68,68,0.15);--input-bg:rgba(255,68,68,0.08);--supply:#ff6666;--exhaust:#cc3333;--success:#ff6666;--warning:#ff4444;--error:#ff4444;--core:#ff4444;}
+.theme-flux,:host(.theme-flux){--bg-gradient:linear-gradient(135deg,#05070f,#0d1330);--bg-panel:rgba(255,215,0,0.06);--bg-panel-solid:#05070f;--bg-label:rgba(5,7,15,0.95);--text:#fff3b0;--text-dim:rgba(255,243,176,0.6);--accent:#ffd700;--border:rgba(255,215,0,0.35);--border-soft:rgba(255,215,0,0.15);--input-bg:rgba(255,215,0,0.08);--supply:#ffd700;--exhaust:#ff9800;--success:#ffd700;--warning:#ff9800;--error:#ff5555;--core:#ffd700;}
 
 * { margin:0; padding:0; box-sizing:border-box; }
-body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
-  background:var(--bg-gradient); color:var(--text); min-height:100vh; padding:14px; }
-.container { max-width:1200px; margin:0 auto; width:100%; }
+body, .container { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  background:var(--bg-gradient); color:var(--text); }
+body { min-height:100vh; }
+.container { max-width:1200px; margin:0 auto; width:100%; padding:10px; box-sizing:border-box; }
 
 /* ==================== HEADER ==================== */
-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;
-  padding:14px 20px; background:var(--bg-panel); border-radius:15px; }
-header h1 { font-size:1.5em; display:flex; align-items:center; gap:10px; color:var(--accent); }
+header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;
+  padding:10px 14px; background:var(--bg-panel); border-radius:15px; }
+header h1 { font-size:1.3em; display:flex; align-items:center; gap:10px; color:var(--accent); }
 header h1 i { animation:spin 3s linear infinite; }
 @keyframes spin { from{transform:rotate(0)} to{transform:rotate(360deg)} }
 .header-actions { display:flex; align-items:center; gap:10px; }
@@ -63,16 +64,16 @@ header h1 i { animation:spin 3s linear infinite; }
   background:var(--error); color:#fff; font-size:0.9em; }
 
 /* ==================== LAYOUT ==================== */
-.main-content { display:grid; grid-template-columns:2fr 1fr; gap:20px; margin-bottom:20px; }
+.main-content { display:grid; grid-template-columns:2fr 1fr; gap:12px; margin-bottom:12px; }
 @media (max-width:1024px){ .main-content{ grid-template-columns:1fr; } }
-.panel-section { background:var(--bg-panel); border-radius:15px; padding:16px; margin-bottom:16px; }
+.panel-section { background:var(--bg-panel); border-radius:15px; padding:12px; margin-bottom:12px; }
 .panel-section h2 { font-size:1.05em; margin-bottom:12px; display:flex; align-items:center; gap:8px; color:var(--accent); }
 .drag-handle { cursor:grab; opacity:0.4; }
 .panel-section.dragging { opacity:0.5; border:2px dashed var(--accent); }
 .hint { font-size:0.65em; font-weight:normal; opacity:0.5; margin-left:auto; }
 
 /* ==================== ERV IMAGE ==================== */
-.erv-visualization { background:var(--bg-panel); border-radius:20px; padding:14px; }
+.erv-visualization { background:var(--bg-panel); border-radius:20px; padding:10px; }
 .image-container { position:relative; width:100%; border-radius:15px; overflow:hidden; background:var(--bg-image); container-type:inline-size; }
 .erv-image { width:100%; height:auto; display:block; }
 .airflow-overlay { position:absolute; inset:0; pointer-events:none; }
@@ -120,7 +121,7 @@ header h1 i { animation:spin 3s linear infinite; }
 
 /* ==================== SIDE PANEL ==================== */
 .side-panel { display:flex; flex-direction:column; }
-.panel-section { background:var(--bg-panel); border-radius:15px; padding:16px; margin-bottom:16px; }
+.panel-section { background:var(--bg-panel); border-radius:15px; padding:12px; margin-bottom:12px; }
 .control-group { margin-bottom:12px; }
 .control-group label { display:block; margin-bottom:6px; font-size:0.85em; opacity:0.9; }
 .control-select { width:100%; padding:8px; background:var(--input-bg); border:1px solid var(--border);
@@ -143,7 +144,7 @@ header h1 i { animation:spin 3s linear infinite; }
 .btn-secondary { background:var(--input-bg); color:var(--text); border:1px solid var(--border); }
 .btn-small { width:auto; padding:6px 14px; font-size:0.8em; }
 
-.metrics-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+.metrics-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; }
 .metric-card { display:flex; align-items:center; gap:10px; padding:10px; background:var(--input-bg);
   border-radius:10px; cursor:grab; }
 .metric-card.dragging { opacity:0.4; }
@@ -170,12 +171,12 @@ header h1 i { animation:spin 3s linear infinite; }
 
 /* ==================== TRENDS ==================== */
 .trends-section { margin-bottom:20px; }
-.charts-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px; }
+.charts-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:10px; }
 .chart-box { background:var(--input-bg); border-radius:10px; padding:10px; }
 .chart-title { font-size:0.8em; margin-bottom:6px; opacity:0.8; text-align:center; }
 .chart-box canvas { width:100%; height:auto; }
 
-footer { text-align:center; padding:14px; opacity:0.7; font-size:0.8em; display:flex; flex-direction:column;
+footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:flex; flex-direction:column;
   align-items:center; gap:8px; }
 @media (max-width:768px){
   .metrics-grid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
@@ -183,7 +184,7 @@ footer { text-align:center; padding:14px; opacity:0.7; font-size:0.8em; display:
   .panel-section{padding:12px}
 }
 @media (max-width:480px){
-  body{padding:8px}
+  .container{padding:6px}
   .erv-visualization{padding:8px}
   .panel-section{padding:10px}
   .btn{padding:8px;font-size:0.85em}
@@ -409,6 +410,12 @@ const ROLE_RULES = {
 };
 let roles = {};          // resolved role -> entity_id
 let cardConfig = {};     // card configuration (device, theme, ...)
+let ROOT = document;               // standalone: document; card: shadow root
+let CARD_HOST = null;              // card host element (theme target)
+let THEME_ROOT = document.documentElement;
+let regEntities = {}; let regDevices = {}; let preferredDevice = null;
+let lastDiscover = 0;
+let themeInited = false; let layoutInited = false; let controlsInited = false;
 
 /* ==================== CARD THEMES ==================== */
 const THEMES = {
@@ -426,7 +433,7 @@ const THEMES = {
 };
 
 function applyCardTheme(name) {
-  const host = document.querySelector('erv-dashboard-card') || document.body;
+  const host = CARD_HOST || document.body;
   [...host.classList].filter(c => c.startsWith('theme-')).forEach(c => host.classList.remove(c));
   if (name && name !== 'default' && THEMES[name]) host.classList.add('theme-' + name);
   safeSet('erv_ha_card_theme', name || 'default');
@@ -455,13 +462,47 @@ function getHass() {
 }
 
 /* ==================== ENTITY RESOLUTION ==================== */
+function deviceHaystack(entityId) {
+  const e = regEntities[entityId];
+  if (!e) return '';
+  const d = regDevices[e.device_id];
+  return [e.original_name, e.name, d && d.name, d && d.name_by_user, d && d.model, d && d.manufacturer]
+    .filter(Boolean).join(' ');
+}
 function haystack(entityId, st) {
-  const raw = entityId + ' ' + ((st && st.attributes && st.attributes.friendly_name) || '');
+  const raw = entityId + ' ' + ((st && st.attributes && st.attributes.friendly_name) || '') + ' ' + deviceHaystack(entityId);
   return (raw + ' ' + raw.replace(/[_-]+/g, ' ')).toLowerCase();
 }
 function ruleMatches(def, hay) {
   if (def.not && def.not.some(k => hay.includes(k))) return false;
   return def.all.every(k => hay.includes(k));
+}
+async function loadRegistries() {
+  if (!hass.connection) return;
+  try {
+    const [entities, devices] = await Promise.all([
+      hass.connection.sendMessage({type: 'config/entity_registry/list'}),
+      hass.connection.sendMessage({type: 'config/device_registry/list'}),
+    ]);
+    regEntities = {}; regDevices = {};
+    entities.forEach(e => { regEntities[e.entity_id] = e; });
+    devices.forEach(d => { regDevices[d.id] = d; });
+  } catch (e) { console.warn('ERV: registry load failed', e); }
+}
+function deviceScores(allowed) {
+  const scores = {};
+  for (const [entityId, st] of Object.entries(hass.states)) {
+    const e = regEntities[entityId];
+    if (!e || !e.device_id) continue;
+    if (allowed && !allowed.has(entityId)) continue;
+    const hay = haystack(entityId, st);
+    const domain = entityId.split('.')[0];
+    for (const def of Object.values(ROLE_RULES)) {
+      if (def.domain && def.domain !== domain) continue;
+      if (ruleMatches(def, hay)) { scores[e.device_id] = (scores[e.device_id] || 0) + 1; break; }
+    }
+  }
+  return scores;
 }
 function findEntity(def, allowed) {
   const matches = [];
@@ -470,24 +511,32 @@ function findEntity(def, allowed) {
     if (allowed && !allowed.has(entityId)) continue;
     if (ruleMatches(def, haystack(entityId, st))) matches.push(entityId);
   }
-  // Prefer ERV-branded entities when several match
-  matches.sort((a, b) => (b.includes('erv') ? 1 : 0) - (a.includes('erv') ? 1 : 0));
+  matches.sort((a, b) => {
+    const ea = regEntities[a], eb = regEntities[b];
+    const pa = preferredDevice && ea && ea.device_id === preferredDevice ? 1 : 0;
+    const pb = preferredDevice && eb && eb.device_id === preferredDevice ? 1 : 0;
+    if (pa !== pb) return pb - pa;
+    return (b.includes('erv') ? 1 : 0) - (a.includes('erv') ? 1 : 0);
+  });
   return matches[0] || null;
 }
 async function resolveRoles() {
   if (!hass) return;
+  lastDiscover = Date.now();
+  await loadRegistries();
   let allowed = null;
-  if (cardConfig.device && hass.connection) {
-    try {
-      const entities = await hass.connection.sendMessage({type: 'config/entity_registry/list'});
-      allowed = new Set(entities.filter(e => e.device_id === cardConfig.device).map(e => e.entity_id));
-    } catch (e) { console.warn('ERV: could not load device entities', e); allowed = null; }
+  if (cardConfig.device) {
+    const ids = Object.values(regEntities).filter(e => e.device_id === cardConfig.device).map(e => e.entity_id);
+    if (ids.length) allowed = new Set(ids);
   }
+  const scores = deviceScores(allowed);
+  const best = Object.entries(scores).sort((a, b) => b[1] - a[1])[0];
+  preferredDevice = cardConfig.device || (best ? best[0] : null);
   const next = {};
   for (const [role, def] of Object.entries(ROLE_RULES)) next[role] = findEntity(def, allowed);
   roles = next;
   const found = Object.values(next).filter(Boolean).length;
-  console.info(`ERV: auto-discovered ${found}/${Object.keys(ROLE_RULES).length} entities`);
+  console.info(`ERV: auto-discovered ${found}/${Object.keys(ROLE_RULES).length} entities (device: ${preferredDevice || 'any'})`);
 }
 
 function state(key) {
@@ -512,7 +561,16 @@ async function initDashboard() {
   step('trends', loadTrends);
   step('filterLog', loadFilterLog);
   try { await resolveRoles(); } catch (e) { errors.push('discovery: ' + e.message); console.error(e); }
-  const statusEl = document.getElementById('status-text');
+  const foundCount = Object.values(roles).filter(Boolean).length;
+  if (hass && foundCount === 0) {
+    const notice = ROOT.getElementById('ha-notice');
+    if (notice) {
+      notice.style.display = 'block';
+      notice.textContent = 'No ERV entities matched (' + Object.keys(hass.states).length +
+        ' states available). Hard-refresh your browser (Ctrl+F5) if you just updated the card.';
+    }
+  }
+  const statusEl = ROOT.getElementById('status-text');
   if (statusEl) statusEl.textContent = hass ? 'Connected to Home Assistant' : 'No HA connection';
   try { updateDashboard(); } catch (e) { errors.push('update: ' + e.message); console.error(e); }
   if (updateTimer) clearInterval(updateTimer);
@@ -520,7 +578,7 @@ async function initDashboard() {
     try { updateDashboard(); } catch (e) { console.error('ERV update error', e); }
   }, CONFIG.updateInterval);
   if (errors.length) {
-    const notice = document.getElementById('ha-notice');
+    const notice = ROOT.getElementById('ha-notice');
     if (notice) {
       notice.style.display = 'block';
       notice.textContent = 'Dashboard warnings: ' + errors.join(' | ');
@@ -531,12 +589,12 @@ async function initDashboard() {
 document.addEventListener('DOMContentLoaded', () => {
   hass = getHass();
   if (!hass) {
-    const notice = document.getElementById('ha-notice');
+    const notice = ROOT.getElementById('ha-notice');
     if (notice) {
       notice.style.display = 'block';
       notice.textContent = 'Home Assistant connection unavailable. Open this page as a card inside a Home Assistant dashboard.';
     }
-    const statusEl = document.getElementById('status-text');
+    const statusEl = ROOT.getElementById('status-text');
     if (statusEl) statusEl.textContent = 'No HA connection';
     return;
   }
@@ -567,7 +625,7 @@ function updateDashboardUnsafe() {
   setText('filter-percentage', fmt(filterPct, 0));
   setText('filter-days', fmt(num('filter_life'), 0));
   setText('filter-status', txt('filter_status') || '--');
-  document.getElementById('filter-bar-fill').style.width = Math.min(100, Math.max(0, filterPct)) + '%';
+  ROOT.getElementById('filter-bar-fill').style.width = Math.min(100, Math.max(0, filterPct)) + '%';
 
   const sc = num('supply_cfm') || 0, ec = num('exhaust_cfm') || 0;
   const sr = num('supply_rpm') || 0, er = num('exhaust_rpm') || 0;
@@ -598,65 +656,66 @@ function updateDashboardUnsafe() {
 }
 
 function updateERVStatus(running) {
-  const badge = document.getElementById('status-badge');
+  const badge = ROOT.getElementById('status-badge');
   badge.className = 'status-badge ' + (running ? 'running' : 'stopped');
-  document.getElementById('status-text').textContent = running ? 'ERV Running' : 'ERV Standby';
-  document.getElementById('supply-path').classList.toggle('active', running);
-  document.getElementById('exhaust-path').classList.toggle('active', running);
+  ROOT.getElementById('status-text').textContent = running ? 'ERV Running' : 'ERV Standby';
+  ROOT.getElementById('supply-path').classList.toggle('active', running);
+  ROOT.getElementById('exhaust-path').classList.toggle('active', running);
 }
 
 function syncControls() {
   const mode = txt('fan_mode');
-  const sel = document.getElementById('fan-mode');
+  const sel = ROOT.getElementById('fan-mode');
   if (mode && sel && document.activeElement !== sel) sel.value = mode;
   const speed = num('fan_speed');
-  const slider = document.getElementById('fan-speed');
+  const slider = ROOT.getElementById('fan-speed');
   if (speed !== null && slider && document.activeElement !== slider) {
     slider.value = speed; setText('fan-speed-value', fmt(speed, 0));
   }
   const hc = state('humidity_control');
   if (hc !== null) {
     const on = hc === 'on' || hc === true || hc === '1';
-    const cb = document.getElementById('humidity-control');
+    const cb = ROOT.getElementById('humidity-control');
     if (cb && document.activeElement !== cb) { cb.checked = on; toggleHumiditySetpoint(on); }
   }
   const hs = num('humidity_setpoint');
-  const hslider = document.getElementById('humidity-setpoint');
+  const hslider = ROOT.getElementById('humidity-setpoint');
   if (hs !== null && hslider && document.activeElement !== hslider) {
     hslider.value = hs; setText('humidity-setpoint-value', fmt(hs, 0));
   }
 }
 
-function setText(id, value) { const el = document.getElementById(id); if (el) el.textContent = value; }
+function setText(id, value) { const el = ROOT.getElementById(id); if (el) el.textContent = value; }
 function fmt(v, d = 0) { return (v === null || v === undefined || isNaN(v)) ? '--' : Number(v).toFixed(d); }
 function fmtTemp(v) { return (v === null || v === undefined || isNaN(v)) ? '--°C' : Number(v).toFixed(1) + '°C'; }
-function toggleHumiditySetpoint(show) { document.getElementById('humidity-setpoint-group').style.display = show ? 'block' : 'none'; }
+function toggleHumiditySetpoint(show) { ROOT.getElementById('humidity-setpoint-group').style.display = show ? 'block' : 'none'; }
 
 /* ==================== CONTROLS (via Home Assistant services) ==================== */
 function initControls() {
-  document.getElementById('fan-mode').addEventListener('change', e =>
+  if (controlsInited) return; controlsInited = true;
+  ROOT.getElementById('fan-mode').addEventListener('change', e =>
     callService('select', 'select_option', { entity_id: roles.fan_mode || ENT.fan_mode, option: e.target.value }));
-  const fs = document.getElementById('fan-speed');
+  const fs = ROOT.getElementById('fan-speed');
   fs.addEventListener('input', e => setText('fan-speed-value', e.target.value));
   fs.addEventListener('change', e =>
     callService('number', 'set_value', { entity_id: roles.fan_speed || ENT.fan_speed, value: Number(e.target.value) }));
-  document.getElementById('humidity-control').addEventListener('change', e => {
+  ROOT.getElementById('humidity-control').addEventListener('change', e => {
     callService('switch', e.target.checked ? 'turn_on' : 'turn_off', { entity_id: roles.humidity_control || ENT.humidity_control });
     toggleHumiditySetpoint(e.target.checked);
   });
-  const hs = document.getElementById('humidity-setpoint');
+  const hs = ROOT.getElementById('humidity-setpoint');
   hs.addEventListener('input', e => setText('humidity-setpoint-value', e.target.value));
   hs.addEventListener('change', e =>
     callService('number', 'set_value', { entity_id: roles.humidity_setpoint || ENT.humidity_setpoint, value: Number(e.target.value) }));
-  document.getElementById('filter-reset-btn').addEventListener('click', () => {
+  ROOT.getElementById('filter-reset-btn').addEventListener('click', () => {
     if (confirm('Reset filter life to default (90 days)?'))
       callService('button', 'press', { entity_id: ENT.btn_filter_reset });
   });
-  document.getElementById('boost-btn').addEventListener('click', () => {
+  ROOT.getElementById('boost-btn').addEventListener('click', () => {
     if (confirm('Activate boost mode for 30 minutes?'))
       callService('button', 'press', { entity_id: ENT.btn_boost });
   });
-  document.getElementById('reset-counters-btn').addEventListener('click', () => {
+  ROOT.getElementById('reset-counters-btn').addEventListener('click', () => {
     if (confirm('Reset energy and runtime counters?'))
       callService('button', 'press', { entity_id: ENT.btn_reset_counters });
   });
@@ -669,32 +728,34 @@ function callService(domain, service, data) {
 
 /* ==================== THEME (dark/light toggle for Default theme) ==================== */
 function initTheme() {
+  if (themeInited) return; themeInited = true;
   applyTheme(safeGet(CONFIG.themeKey) || 'dark');
-  document.getElementById('theme-toggle').addEventListener('click', () => {
+  ROOT.getElementById('theme-toggle').addEventListener('click', () => {
     const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     applyTheme(next); safeSet(CONFIG.themeKey, next); drawAllCharts();
   });
 }
 function applyTheme(t) {
-  document.documentElement.setAttribute('data-theme', t);
-  const icon = document.getElementById('theme-icon');
+  THEME_ROOT.setAttribute('data-theme', t);
+  const icon = ROOT.getElementById('theme-icon');
   if (icon) icon.className = t === 'dark' ? 'mdi mdi-white-balance-sunny' : 'mdi mdi-weather-night';
 }
 
 /* ==================== DRAGGABLE LAYOUT ==================== */
 function initLayout() {
-  makeSortable(document.getElementById('side-panel'), ':scope > .panel-section', CONFIG.layoutSectionsKey, 'y');
-  makeSortable(document.getElementById('metrics-grid'), ':scope > .metric-card', CONFIG.layoutMetricsKey, 'x');
-  document.getElementById('layout-reset').addEventListener('click', () => {
+  if (layoutInited) return; layoutInited = true;
+  makeSortable(ROOT.getElementById('side-panel'), ':scope > .panel-section', CONFIG.layoutSectionsKey, 'y');
+  makeSortable(ROOT.getElementById('metrics-grid'), ':scope > .metric-card', CONFIG.layoutMetricsKey, 'x');
+  ROOT.getElementById('layout-reset').addEventListener('click', () => {
     safeRemove(CONFIG.layoutSectionsKey); safeRemove(CONFIG.layoutMetricsKey);
-    location.reload();
+    if (CARD_HOST) { layoutInited = false; initDashboard(); } else { location.reload(); }
   });
 }
 function makeSortable(container, selector, key, axis) {
   if (!container) return;
   const items = () => Array.from(container.querySelectorAll(selector));
   safeGetArray(key).forEach(id => {
-    const el = document.getElementById(id); if (el && el.parentElement === container) container.appendChild(el);
+    const el = ROOT.getElementById(id); if (el && el.parentElement === container) container.appendChild(el);
   });
   let dragged = null;
   items().forEach(item => {
@@ -740,10 +801,10 @@ function recordTrendPoint() {
   }
 }
 function drawAllCharts() {
-  const accent = getComputedStyle(document.documentElement).getPropertyValue('--supply').trim() || '#42a5f5';
-  drawChart(document.getElementById('chart-cfm'), [{ key: 'cfm', color: accent, label: 'Total CFM' }]);
-  drawChart(document.getElementById('chart-temps'), [{ key: 'tempIn', color: '#42a5f5', label: 'Intake' }, { key: 'tempEx', color: '#ffa726', label: 'Exhaust' }]);
-  drawChart(document.getElementById('chart-power'), [{ key: 'power', color: '#66bb6a', label: 'Power' }]);
+  const accent = getComputedStyle(THEME_ROOT).getPropertyValue('--supply').trim() || '#42a5f5';
+  drawChart(ROOT.getElementById('chart-cfm'), [{ key: 'cfm', color: accent, label: 'Total CFM' }]);
+  drawChart(ROOT.getElementById('chart-temps'), [{ key: 'tempIn', color: '#42a5f5', label: 'Intake' }, { key: 'tempEx', color: '#ffa726', label: 'Exhaust' }]);
+  drawChart(ROOT.getElementById('chart-power'), [{ key: 'power', color: '#66bb6a', label: 'Power' }]);
 }
 function drawChart(canvas, series) {
   if (!canvas) return;
@@ -751,7 +812,7 @@ function drawChart(canvas, series) {
   if (!ctx) return;
   const W = canvas.width, H = canvas.height;
   ctx.clearRect(0, 0, W, H);
-  const styles = getComputedStyle(document.documentElement);
+  const styles = getComputedStyle(THEME_ROOT);
   const textColor = styles.getPropertyValue('--text-dim').trim() || '#888';
   const gridColor = styles.getPropertyValue('--border-soft').trim() || 'rgba(128,128,128,0.2)';
   if (!trends.length) { ctx.fillStyle = textColor; ctx.textAlign = 'center'; ctx.fillText('Collecting data...', W / 2, H / 2); return; }
@@ -789,7 +850,7 @@ function recordFilterPoint() {
   safeSet(CONFIG.filterLogKey, JSON.stringify(filterLog));
 }
 function updateFilterPrediction() {
-  const el = document.getElementById('filter-prediction'); if (!el) return;
+  const el = ROOT.getElementById('filter-prediction'); if (!el) return;
   if (filterLog.length < 2) { el.textContent = 'Collecting data...'; return; }
   const first = filterLog[0], last = filterLog[filterLog.length - 1];
   const spanDays = (last.t - first.t) / 86400000, consumed = first.days - last.days;
