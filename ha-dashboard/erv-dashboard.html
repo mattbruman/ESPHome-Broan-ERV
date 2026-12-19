@@ -451,6 +451,24 @@ function applyCardTheme(name) {
   safeSet('erv_ha_card_theme', name || 'default');
 }
 
+/* ==================== FEATURE VISIBILITY ==================== */
+function featureEnabled(name) {
+  const f = cardConfig.features || {};
+  return f[name] !== false;
+}
+function applyFeatures() {
+  const toggle = (selector, enabled) => {
+    ROOT.querySelectorAll(selector).forEach(el => { el.style.display = enabled ? '' : 'none'; });
+  };
+  toggle('.temp-exhaust', featureEnabled('exhaust_temp'));
+  toggle('.core-label', featureEnabled('temp_delta'));
+  toggle('.efficiency-badge', featureEnabled('heat_efficiency'));
+  toggle('.airflow-overlay', featureEnabled('airflow'));
+  ['controls', 'metrics', 'trends', 'filter', 'diagnostics', 'runtime', 'system'].forEach(block => {
+    toggle(`[data-block="${block}"]`, featureEnabled(block));
+  });
+}
+
 /* ==================== SAFE STORAGE ==================== */
 function safeGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 function safeSet(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* storage unavailable */ } }
@@ -589,6 +607,7 @@ async function initDashboard() {
   applyCardTheme(cardConfig.theme || safeGet('erv_ha_card_theme') || 'default');
   step('theme', initTheme);
   step('layout', initLayout);
+  step('features', applyFeatures);
   step('controls', initControls);
   step('debug', initDebug);
   step('flow', initFlow);
