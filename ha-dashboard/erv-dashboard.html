@@ -77,30 +77,27 @@ header h1 i { animation:spin 3s linear infinite; }
 .image-container { position:relative; width:100%; border-radius:15px; overflow:hidden; background:var(--bg-image); container-type:inline-size; }
 .erv-image { width:100%; height:auto; display:block; }
 .airflow-overlay { position:absolute; inset:0; pointer-events:none; }
-.airflow-path { position:absolute; opacity:0; transition:opacity 0.5s; }
+.airflow-path { position:absolute; inset:0; opacity:0; transition:opacity 0.5s; }
 .airflow-path.active { opacity:1; }
-.supply-path { top:25%; left:5%; width:90%; height:30px; }
-.supply-path .air-particle { position:absolute; width:20px; height:20px;
-  background:radial-gradient(circle,var(--supply),#1e88e5); border-radius:50%;
-  box-shadow:0 0 10px var(--supply),0 0 20px var(--supply); animation:flowRight 3s linear infinite; }
-.supply-path .air-particle:nth-child(2){animation-delay:0.6s} .supply-path .air-particle:nth-child(3){animation-delay:1.2s}
-.supply-path .air-particle:nth-child(4){animation-delay:1.8s} .supply-path .air-particle:nth-child(5){animation-delay:2.4s}
-@keyframes flowRight { 0%{left:0%;transform:translateY(-50%) scale(0.8);opacity:0} 10%{opacity:1} 90%{opacity:1}
-  100%{left:100%;transform:translateY(-50%) scale(1.2);opacity:0} }
-.exhaust-path { bottom:25%; right:5%; width:90%; height:30px; }
-.exhaust-path .air-particle { position:absolute; width:20px; height:20px;
-  background:radial-gradient(circle,var(--exhaust),#fb8c00); border-radius:50%;
-  box-shadow:0 0 10px var(--exhaust),0 0 20px var(--exhaust); animation:flowLeft 3s linear infinite; }
-.exhaust-path .air-particle:nth-child(2){animation-delay:0.6s} .exhaust-path .air-particle:nth-child(3){animation-delay:1.2s}
-.exhaust-path .air-particle:nth-child(4){animation-delay:1.8s} .exhaust-path .air-particle:nth-child(5){animation-delay:2.4s}
-@keyframes flowLeft { 0%{right:0%;transform:translateY(-50%) scale(0.8);opacity:0} 10%{opacity:1} 90%{opacity:1}
-  100%{right:100%;transform:translateY(-50%) scale(1.2);opacity:0} }
+.air-particle { position:absolute; width:clamp(10px,3cqw,22px); height:clamp(10px,3cqw,22px); border-radius:50%; }
+.supply-path .air-particle { background:radial-gradient(circle,var(--supply),#1e88e5);
+  box-shadow:0 0 10px var(--supply),0 0 20px var(--supply); animation:flowSupply 3.5s linear infinite; }
+.supply-path .air-particle:nth-child(2){animation-delay:0.7s} .supply-path .air-particle:nth-child(3){animation-delay:1.4s}
+.supply-path .air-particle:nth-child(4){animation-delay:2.1s} .supply-path .air-particle:nth-child(5){animation-delay:2.8s}
+.exhaust-path .air-particle { background:radial-gradient(circle,var(--exhaust),#fb8c00);
+  box-shadow:0 0 10px var(--exhaust),0 0 20px var(--exhaust); animation:flowExhaust 3.5s linear infinite; }
+.exhaust-path .air-particle:nth-child(2){animation-delay:0.7s} .exhaust-path .air-particle:nth-child(3){animation-delay:1.4s}
+.exhaust-path .air-particle:nth-child(4){animation-delay:2.1s} .exhaust-path .air-particle:nth-child(5){animation-delay:2.8s}
+@keyframes flowSupply { 0%{left:0%;top:26%;transform:scale(0.8);opacity:0} 10%{opacity:1} 90%{opacity:1}
+  100%{left:100%;top:74%;transform:scale(1.2);opacity:0} }
+@keyframes flowExhaust { 0%{left:100%;top:26%;transform:scale(0.8);opacity:0} 10%{opacity:1} 90%{opacity:1}
+  100%{left:0%;top:74%;transform:scale(1.2);opacity:0} }
 
 /* --- On-image labels: high contrast + scale with image size --- */
 .sensor-label { position:absolute; display:flex; align-items:center; gap:10px; gap:clamp(4px,1.5cqw,10px); padding:10px 14px; padding:clamp(6px,2cqw,12px) clamp(8px,2.5cqw,16px);
   background:var(--bg-label); border-radius:12px; border:2px solid; box-shadow:0 4px 15px var(--shadow); backdrop-filter:blur(4px); }
 .supply-label { top:10%; left:5%; border-color:var(--supply); }
-.exhaust-label { bottom:10%; right:5%; border-color:var(--exhaust); }
+.exhaust-label { top:10%; right:5%; border-color:var(--exhaust); }
 .label-icon { width:36px; height:36px; width:clamp(26px,7cqw,42px); height:clamp(26px,7cqw,42px); display:flex; align-items:center; justify-content:center;
   border-radius:10px; font-size:1.3em; font-size:clamp(1rem,4.5cqw,1.5rem); }
 .supply-label .label-icon { background:rgba(66,165,245,0.25); color:var(--supply); }
@@ -112,11 +109,11 @@ header h1 i { animation:spin 3s linear infinite; }
 .temp-label { position:absolute; display:flex; align-items:center; gap:6px; padding:6px 10px; padding:clamp(4px,1.5cqw,8px) clamp(6px,2cqw,12px);
   background:var(--bg-label); border-radius:8px; font-size:0.85em; font-size:clamp(0.65rem,3.2cqw,1rem); font-weight:600; text-shadow:0 1px 3px rgba(0,0,0,0.9); }
 .temp-intake { top:45%; left:3%; color:var(--supply); }
-.temp-exhaust { bottom:45%; right:3%; color:var(--exhaust); }
+.temp-exhaust { top:45%; right:3%; color:var(--exhaust); }
 .core-label { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); display:flex;
   align-items:center; gap:8px; padding:8px 14px; padding:clamp(4px,2cqw,8px) clamp(8px,3cqw,14px); background:var(--core); color:#fff;
   border-radius:10px; font-weight:bold; font-size:0.85em; font-size:clamp(0.65rem,3.4cqw,1rem); text-shadow:0 1px 3px rgba(0,0,0,0.6); }
-.efficiency-badge { position:absolute; top:3%; right:3%; display:flex; align-items:center; gap:6px;
+.efficiency-badge { position:absolute; bottom:3%; right:3%; display:flex; align-items:center; gap:6px;
   padding:6px 12px; padding:clamp(3px,1.5cqw,6px) clamp(6px,2.5cqw,12px); background:var(--core); color:#fff; border-radius:10px; font-size:0.8em; font-size:clamp(0.6rem,3cqw,0.9rem); font-weight:600; }
 
 /* ==================== SIDE PANEL ==================== */
