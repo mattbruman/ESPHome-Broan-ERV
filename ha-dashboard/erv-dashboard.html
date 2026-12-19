@@ -179,6 +179,7 @@ header h1 { font-size:1.3em; display:flex; align-items:center; gap:10px; color:v
 .filter-section .filter-prediction { font-size:0.55em; padding:2px 4px; gap:4px; }
 
 .info-list { display:flex; flex-direction:column; gap:6px; }
+.fan-reason-text { font-size:0.85em; line-height:1.4; overflow-wrap:anywhere; }
 .info-item { display:flex; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid var(--border-soft); }
 .info-item:last-child { border-bottom:none; }
 .info-label { opacity:0.7; font-size:0.85em; }
@@ -310,6 +311,10 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
       <button id="filter-reset-btn" class="btn btn-warning"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M14.76,20.83L17.6,18L14.76,15.17L16.17,13.76L19,16.57L21.83,13.76L23.24,15.17L20.43,18L23.24,20.83L21.83,22.24L19,19.4L16.17,22.24L14.76,20.83M12,12V19.88C12.04,20.18 11.94,20.5 11.71,20.71C11.32,21.1 10.69,21.1 10.3,20.71L8.29,18.7C8.06,18.47 7.96,18.16 8,17.87V12H7.97L2.21,4.62C1.87,4.19 1.95,3.56 2.38,3.22C2.57,3.08 2.78,3 3,3V3H17V3C17.22,3 17.43,3.08 17.62,3.22C18.05,3.56 18.13,4.19 17.79,4.62L12.03,12H12Z"/></svg> Reset Filter</button>
       <button id="boost-btn" class="btn btn-boost"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M13 19C13 17.59 13.5 16.3 14.3 15.28C14.17 14.97 14.03 14.65 13.86 14.34C14.26 14 14.57 13.59 14.77 13.11C15.26 13.21 15.78 13.39 16.25 13.67C17.07 13.25 18 13 19 13C20.05 13 21.03 13.27 21.89 13.74C21.95 13.37 22 12.96 22 12.5C22 8.92 18.03 8.13 14.33 10.13C14 9.73 13.59 9.42 13.11 9.22C13.3 8.29 13.74 7.24 14.73 6.75C17.09 5.57 17 2 12.5 2C8.93 2 8.14 5.96 10.13 9.65C9.72 9.97 9.4 10.39 9.21 10.87C8.28 10.68 7.23 10.25 6.73 9.26C5.56 6.89 2 7 2 11.5C2 15.07 5.95 15.85 9.64 13.87C9.96 14.27 10.39 14.59 10.88 14.79C10.68 15.71 10.24 16.75 9.26 17.24C6.9 18.42 7 22 11.5 22C12.31 22 13 21.78 13.5 21.41C13.19 20.67 13 19.86 13 19M12 13C11.43 13 11 12.55 11 12S11.43 11 12 11C12.54 11 13 11.45 13 12S12.54 13 12 13M20 15V18H23V20H20V23H18V20H15V18H18V15H20Z"/></svg> Boost (30 min)</button>
     </div>
+<div class="block panel-section" data-block="fan_reason" id="section-fan-reason">
+      <h2><svg class="dash-icon" viewBox="0 0 24 24"><path d="M12,11A1,1 0 0,0 11,12A1,1 0 0,0 12,13A1,1 0 0,0 13,12A1,1 0 0,0 12,11M12.5,2C17,2 17.11,5.57 14.75,6.75C13.76,7.24 13.32,8.29 13.13,9.22C13.61,9.42 14.03,9.73 14.35,10.13C18.05,8.13 22.03,8.92 22.03,12.5C22.03,17 18.46,17.1 17.28,14.73C16.78,13.74 15.72,13.3 14.79,13.11C14.59,13.59 14.28,14 13.88,14.34C15.87,18.03 15.08,22 11.5,22C7,22 6.91,18.42 9.27,17.24C10.25,16.75 10.69,15.71 10.89,14.79C10.4,14.59 9.97,14.27 9.65,13.87C5.96,15.85 2,15.07 2,11.5C2,7 5.56,6.89 6.74,9.26C7.24,10.25 8.29,10.68 9.22,10.87C9.41,10.39 9.73,9.97 10.14,9.65C8.15,5.96 8.94,2 12.5,2Z"/></svg> Fan Reason</h2>
+      <div class="fan-reason-text" id="fan-reason">--</div>
+    </div>
     </div>
     <div class="col-splitter" id="col-splitter" title="Drag to resize columns"></div>
     <div class="column" id="column-right" data-column="right">
@@ -405,6 +410,7 @@ const ENT = {
   filter_status: 'sensor.filter_status', balance_status: 'sensor.airflow_balance_status',
   fan_health: 'sensor.fan_health', diagnostic: 'sensor.diagnostic_status',
   fan_mode: 'select.fan_mode', fan_speed: 'number.fan_speed',
+  fan_reason: 'input_text.erv_fan_reason',
   humidity_control: 'switch.humidity_control', humidity_setpoint: 'number.humidity_setpoint',
   btn_filter_reset: 'button.reset_filter_life', btn_boost: 'button.boost_mode_30_min',
   btn_reset_counters: 'button.reset_energy_and_runtime'
@@ -450,6 +456,7 @@ const ROLE_RULES = {
   fan_health: {domain:'sensor', all:['fan health']},
   diagnostic: {domain:'sensor', all:['diagnostic status']},
   fan_mode: {domain:'select', all:['fan mode']},
+  fan_reason: {domain:'input_text', all:['fan reason']},
   fan_speed: {domain:'number', all:['fan speed']},
   humidity_control: {domain:'switch', all:['humidity control']},
   humidity_setpoint: {domain:'number', all:['humidity setpoint']},
@@ -507,7 +514,7 @@ function applyFeatures() {
   toggle('.core-label', featureEnabled('temp_delta'));
   toggle('.efficiency-badge', featureEnabled('heat_efficiency'));
   toggle('.airflow-overlay', featureEnabled('airflow'));
-  ['controls', 'metrics', 'trends', 'diagnostics', 'runtime', 'system'].forEach(block => {
+  ['controls', 'fan_reason', 'metrics', 'trends', 'diagnostics', 'runtime', 'system'].forEach(block => {
     toggle(`[data-block="${block}"]`, featureEnabled(block));
   });
   toggle('[data-filter-section]', featureEnabled('filter'));
@@ -751,6 +758,7 @@ function updateDashboardUnsafe() {
   setText('erv-model', txt('model') || '--');
   setText('erv-firmware', txt('firmware') || '--');
   setText('active-mode', txt('active_mode') || '--');
+  setText('fan-reason', txt('fan_reason') || '--');
 
   updateERVStatus(running);
   updateFlowSpeed();
@@ -962,7 +970,7 @@ const BOARD_LAYOUT_KEY = 'erv_ha_board_layout';
 const COLLAPSED_SECTIONS_KEY = 'erv_ha_collapsed_sections';
 const HEADER_HEIGHT_KEY = 'erv_ha_header_height';
 const DEFAULT_LAYOUT = {
-  left: ['image', 'controls'],
+  left: ['image', 'controls', 'fan_reason'],
   right: ['metrics', 'trends', 'diagnostics', 'runtime', 'system'],
   leftWidth: 60
 };
