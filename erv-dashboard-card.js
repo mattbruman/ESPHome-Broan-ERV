@@ -599,6 +599,7 @@ async function initDashboard() {
   step('trends', loadTrends);
   step('filterLog', loadFilterLog);
   try { await resolveRoles(); } catch (e) { errors.push('discovery: ' + e.message); console.error(e); }
+  try { await loadHistoryTrends(); } catch (e) { console.warn('ERV: history load failed', e); }
   const foundCount = Object.values(roles).filter(Boolean).length;
   if (hass && foundCount === 0) {
     const notice = ROOT.getElementById('ha-notice');
@@ -1003,6 +1004,53 @@ const CONFIG = { updateInterval: 2000, trendsMaxPoints: 360,
   layoutSectionsKey: 'erv_ha_layout_sections', layoutMetricsKey: 'erv_ha_layout_metrics' };
 
 function loadTrends() { trends = safeGetArray(CONFIG.trendsKey); }
+
+async function loadHistoryTrends() {
+  if (!hass || !hass.connection) return;
+  const specs = [
+    { key: 'cfm', id: roles.total_cfm },
+    { key: 'tempIn', id: roles.temp_intake },
+    { key: 'tempEx', id: roles.temp_exhaust },
+    { key: 'power', id: roles.power },
+  ].filter(s => s.id && hass.states[s.id]);
+  if (!specs.length) return;
+  const end = new Date();
+  const start = new Date(end.getTime() - 6 * 3600 * 1000);
+  const results = await Promise.all(specs.map(s =>
+    hass.connection.sendMessage({
+      type: 'history/get_period',
+      start_time: start.toISOString(),
+      end_time: end.toISOString(),
+      entity_id: s.id,
+      significant_changes_only: false,
+      minimal_response: true,
+    }).then(res => ({ key: s.key, states: (res && res[s.id]) || [] })),
+  ));
+  const buckets = new Map();
+  results.forEach(({ key, states }) => {
+    states.forEach(st => {
+      const t = new Date(st.last_changed || st.last_updated).getTime();
+      const v = parseFloat(st.state);
+      if (isNaN(t) || isNaN(v)) return;
+      const minute = Math.floor(t / 60000);
+      if (!buckets.has(minute)) buckets.set(minute, { t: minute * 60000, sums: {}, counts: {} });
+      const b = buckets.get(minute);
+      b.sums[key] = (b.sums[key] || 0) + v;
+      b.counts[key] = (b.counts[key] || 0) + 1;
+    });
+  });
+  const points = Array.from(buckets.values()).map(b => {
+    const p = { t: b.t };
+    ['cfm', 'tempIn', 'tempEx', 'power'].forEach(k => {
+      p[k] = b.counts[k] ? b.sums[k] / b.counts[k] : null;
+    });
+    return p;
+  }).sort((a, b) => a.t - b.t);
+  trends = points.slice(-CONFIG.trendsMaxPoints);
+  currentMinuteBucket = trends.length ? Math.floor(trends[trends.length - 1].t / 60000) : null;
+  safeSet(CONFIG.trendsKey, JSON.stringify(trends));
+  drawAllCharts();
+}
 function recordTrendPoint() {
   const point = { t: Date.now(), cfm: num('total_cfm') ?? 0, tempIn: num('temp_intake'), tempEx: num('temp_exhaust'), power: num('power') };
   const minute = Math.floor(point.t / 60000);
@@ -1106,7 +1154,7 @@ class ERVDashboardCard extends HTMLElement {
       applyCardTheme(cardConfig.theme || 'default');
       if (prevFeatures !== JSON.stringify(cardConfig.features || {})) applyFeatures();
       if (prevDevice !== cardConfig.device || prevEntities !== JSON.stringify(cardConfig.entities || {})) {
-        resolveRoles().then(() => updateDashboard()).catch(err => console.error(err));
+        resolveRoles().then(() => loadHistoryTrends()).then(() => updateDashboard()).catch(err => console.error(err));
       }
     }
   }
@@ -1119,7 +1167,7 @@ class ERVDashboardCard extends HTMLElement {
       initDashboard();
     } else if (Object.values(roles).some(r => !r) && Date.now() - lastDiscover > 4000) {
       // Retry discovery while roles are unresolved (HA may set hass before states arrive)
-      resolveRoles().then(() => updateDashboard()).catch(err => console.error(err));
+      resolveRoles().then(() => loadHistoryTrends()).then(() => updateDashboard()).catch(err => console.error(err));
     }
   }
 
