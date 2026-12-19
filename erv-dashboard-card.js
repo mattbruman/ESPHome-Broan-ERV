@@ -41,8 +41,6 @@ body { min-height:100vh; }
 header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;
   padding:10px 14px; background:var(--bg-panel); border-radius:15px; }
 header h1 { font-size:1.3em; display:flex; align-items:center; gap:10px; color:var(--accent); }
-header h1 i { animation:spin 3s linear infinite; }
-@keyframes spin { from{transform:rotate(0)} to{transform:rotate(360deg)} }
 .header-actions { display:flex; align-items:center; gap:10px; }
 .icon-btn { background:var(--input-bg); border:1px solid var(--border); color:var(--text);
   width:38px; height:38px; border-radius:10px; font-size:1.2em; cursor:pointer; }
@@ -189,7 +187,7 @@ const DASHBOARD_HTML = `
   <div class="ha-notice" id="ha-notice"></div>
 
   <header>
-    <h1><i class="mdi mdi-fan"></i> House ERV</h1>
+    <h1><i class="mdi mdi-hvac"></i> House ERV</h1>
     <div class="header-actions">
       <div class="status-badge" id="status-badge"><span class="status-dot"></span><span id="status-text">Connecting...</span></div>
       <button id="theme-toggle" class="icon-btn" title="Toggle dark/light (Default theme)"><i class="mdi mdi-white-balance-sunny" id="theme-icon"></i></button>
@@ -212,7 +210,7 @@ const DASHBOARD_HTML = `
           </div>
         </div>
         <div class="sensor-label supply-label">
-          <div class="label-icon"><i class="mdi mdi-arrow-top-right"></i></div>
+          <div class="label-icon"><i class="mdi mdi-arrow-bottom-right"></i></div>
           <div><div class="label-title">Supply Air</div>
             <div class="label-value"><span id="supply-cfm">--</span> CFM</div>
             <div class="label-subvalue"><span id="supply-rpm">--</span> RPM</div></div>
@@ -223,8 +221,8 @@ const DASHBOARD_HTML = `
             <div class="label-value"><span id="exhaust-cfm">--</span> CFM</div>
             <div class="label-subvalue"><span id="exhaust-rpm">--</span> RPM</div></div>
         </div>
-        <div class="temp-label temp-intake"><i class="mdi mdi-thermometer"></i><span id="temp-intake">--°C</span></div>
-        <div class="temp-label temp-exhaust"><i class="mdi mdi-thermometer"></i><span id="temp-exhaust">--°C</span></div>
+        <div class="temp-label temp-intake"><i class="mdi mdi-thermometer-low"></i><span id="temp-intake">--°C</span></div>
+        <div class="temp-label temp-exhaust"><i class="mdi mdi-thermometer-high"></i><span id="temp-exhaust">--°C</span></div>
         <div class="core-label"><i class="mdi mdi-heat-wave"></i><span>Δ <span id="temp-delta">--</span>°C</span></div>
         <div class="efficiency-badge"><i class="mdi mdi-leaf"></i><span>Heat Reclaim <span id="heat-efficiency">--</span>%</span></div>
       </div>
@@ -245,8 +243,8 @@ const DASHBOARD_HTML = `
         <div class="control-group" id="humidity-setpoint-group" style="display:none">
           <label>Humidity Setpoint: <span id="humidity-setpoint-value">--</span>%</label>
           <input type="range" id="humidity-setpoint" class="control-slider" min="30" max="55" value="45"></div>
-        <button id="filter-reset-btn" class="btn btn-warning"><i class="mdi mdi-air-filter"></i> Reset Filter</button>
-        <button id="boost-btn" class="btn btn-boost"><i class="mdi mdi-fan-fast"></i> Boost (30 min)</button>
+        <button id="filter-reset-btn" class="btn btn-warning"><i class="mdi mdi-filter-remove"></i> Reset Filter</button>
+        <button id="boost-btn" class="btn btn-boost"><i class="mdi mdi-fan-plus"></i> Boost (30 min)</button>
       </div>
     </div>
     <div class="right-column">
@@ -260,7 +258,7 @@ const DASHBOARD_HTML = `
   </div>
     <div class="side-panel" id="side-panel">
       <div class="panel-section" id="section-metrics">
-        <h2><span class="drag-handle mdi mdi-drag-vertical"></span><i class="mdi mdi-chart-line"></i> Live Metrics</h2>
+        <h2><span class="drag-handle mdi mdi-drag-vertical"></span><i class="mdi mdi-gauge"></i> Live Metrics</h2>
         <div class="metrics-grid" id="metrics-grid">
           <div class="metric-card" id="metric-power" draggable="true">
             <div class="metric-icon power"><i class="mdi mdi-lightning-bolt"></i></div>
@@ -272,7 +270,7 @@ const DASHBOARD_HTML = `
             <div class="metric-icon cost"><i class="mdi mdi-currency-usd"></i></div>
             <div><div class="metric-value">$<span id="energy-cost">--</span></div><div class="metric-label">Energy Cost</div></div></div>
           <div class="metric-card" id="metric-airflow" draggable="true">
-            <div class="metric-icon airflow"><i class="mdi mdi-air-filter"></i></div>
+            <div class="metric-icon airflow"><i class="mdi mdi-weather-windy"></i></div>
             <div><div class="metric-value"><span id="total-cfm">--</span> CFM</div><div class="metric-label">Total Airflow</div></div></div>
           <div class="metric-card" id="metric-wifi" draggable="true">
             <div class="metric-icon wifi"><i class="mdi mdi-wifi"></i></div>
@@ -308,7 +306,7 @@ const DASHBOARD_HTML = `
           <div class="info-item"><span class="info-label">Auto / Humidity:</span><span class="info-value"><span id="run-auto">--</span> / <span id="run-humidity">--</span> h</span></div>
           <div class="info-item"><span class="info-label">Intermittent / Off:</span><span class="info-value"><span id="run-int">--</span> / <span id="run-off">--</span> h</span></div>
         </div>
-        <button id="reset-counters-btn" class="btn btn-secondary"><i class="mdi mdi-restart"></i> Reset Counters</button>
+        <button id="reset-counters-btn" class="btn btn-secondary"><i class="mdi mdi-refresh"></i> Reset Counters</button>
       </div>
 
       <div class="panel-section" id="section-system">
