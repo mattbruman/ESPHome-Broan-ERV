@@ -446,6 +446,24 @@ function applyCardTheme(name) {
   safeSet('erv_ha_card_theme', name || 'default');
 }
 
+/* ==================== FEATURE VISIBILITY ==================== */
+function featureEnabled(name) {
+  const f = cardConfig.features || {};
+  return f[name] !== false;
+}
+function applyFeatures() {
+  const toggle = (selector, enabled) => {
+    ROOT.querySelectorAll(selector).forEach(el => { el.style.display = enabled ? '' : 'none'; });
+  };
+  toggle('.temp-exhaust', featureEnabled('exhaust_temp'));
+  toggle('.core-label', featureEnabled('temp_delta'));
+  toggle('.efficiency-badge', featureEnabled('heat_efficiency'));
+  toggle('.airflow-overlay', featureEnabled('airflow'));
+  ['controls', 'metrics', 'trends', 'filter', 'diagnostics', 'runtime', 'system'].forEach(block => {
+    toggle(`[data-block="${block}"]`, featureEnabled(block));
+  });
+}
+
 /* ==================== SAFE STORAGE ==================== */
 function safeGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 function safeSet(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* storage unavailable */ } }
@@ -574,6 +592,7 @@ async function initDashboard() {
   applyCardTheme(cardConfig.theme || safeGet('erv_ha_card_theme') || 'default');
   step('theme', initTheme);
   step('layout', initLayout);
+  step('features', applyFeatures);
   step('controls', initControls);
   step('debug', initDebug);
   step('flow', initFlow);
@@ -1081,9 +1100,11 @@ class ERVDashboardCard extends HTMLElement {
   setConfig(config) {
     const prevDevice = cardConfig.device;
     const prevEntities = JSON.stringify(cardConfig.entities || {});
+    const prevFeatures = JSON.stringify(cardConfig.features || {});
     cardConfig = config || {};
     if (this._built) {
       applyCardTheme(cardConfig.theme || 'default');
+      if (prevFeatures !== JSON.stringify(cardConfig.features || {})) applyFeatures();
       if (prevDevice !== cardConfig.device || prevEntities !== JSON.stringify(cardConfig.entities || {})) {
         resolveRoles().then(() => updateDashboard()).catch(err => console.error(err));
       }
@@ -1117,6 +1138,20 @@ class ERVDashboardCard extends HTMLElement {
 }
 
 /* ==================== CARD SETTINGS EDITOR ==================== */
+const FEATURE_DEFS = [
+  ['exhaust_temp', 'Exhaust temperature'],
+  ['temp_delta', 'Temperature delta'],
+  ['heat_efficiency', 'Heat reclaim efficiency'],
+  ['airflow', 'Airflow animation'],
+  ['controls', 'Controls panel'],
+  ['metrics', 'Live metrics panel'],
+  ['trends', 'Trends panel'],
+  ['filter', 'Filter panel'],
+  ['diagnostics', 'Diagnostics panel'],
+  ['runtime', 'Runtime panel'],
+  ['system', 'System panel'],
+];
+
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, c =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1158,6 +1193,15 @@ class ERVDashboardCardEditor extends HTMLElement {
     }));
   }
 
+  _featureChanged(cb) {
+    const features = Object.assign({}, this._config.features || {});
+    features[cb.dataset.ervFeature] = cb.checked;
+    const config = Object.assign({}, this._config, { features });
+    this.dispatchEvent(new CustomEvent('config-changed', {
+      detail: { config }, bubbles: true, composed: true,
+    }));
+  }
+
   _render() {
     if (!this._config) return;
     const theme = this._config.theme || 'default';
@@ -1179,9 +1223,17 @@ class ERVDashboardCardEditor extends HTMLElement {
         <select data-erv-role="${escapeHtml(role)}" style="width:100%;padding:4px;">
           <option value="">Auto</option>${options}</select></div>`;
     }).join('');
-    const entitiesHtml = `<details style="margin-bottom:12px;"${this._detailsOpen ? ' open' : ''}>
+    const entitiesHtml = `<details id="erv-entities-details" style="margin-bottom:12px;"${this._detailsOpen ? ' open' : ''}>
       <summary style="cursor:pointer;font-weight:bold;">Entity overrides (${overrideCount})</summary>
       <div style="max-height:320px;overflow-y:auto;margin-top:8px;">${entityRows}</div>
+    </details>`;
+    const features = this._config.features || {};
+    const featuresHtml = `<details id="erv-features-details" style="margin-bottom:12px;"${this._featuresOpen ? ' open' : ''}>
+      <summary style="cursor:pointer;font-weight:bold;">Features</summary>
+      <div style="margin-top:8px;">${FEATURE_DEFS.map(([key, label]) =>
+        `<label style="display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:0.9em;">
+          <input type="checkbox" data-erv-feature="${key}"${features[key] !== false ? ' checked' : ''}> ${escapeHtml(label)}
+        </label>`).join('')}</div>
     </details>`;
     this.innerHTML = `
       <div style="padding:8px 0;">
@@ -1189,6 +1241,7 @@ class ERVDashboardCardEditor extends HTMLElement {
           <label style="display:block;font-weight:bold;margin-bottom:4px;">Theme</label>
           <select id="erv-theme-select" style="width:100%;padding:6px;">${themeOptions}</select>
         </div>
+        ${featuresHtml}
         <div style="margin-bottom:12px;">
           <label style="display:block;font-weight:bold;margin-bottom:4px;">ERV Device</label>
           <select id="erv-device-select" style="width:100%;padding:6px;">${deviceOptions}</select>
@@ -1202,8 +1255,12 @@ class ERVDashboardCardEditor extends HTMLElement {
     this.querySelector('#erv-device-select').addEventListener('change', e => this._valueChanged('device', e.target.value));
     this.querySelectorAll('select[data-erv-role]').forEach(sel =>
       sel.addEventListener('change', e => this._entityChanged(e.target)));
-    const details = this.querySelector('details');
-    if (details) details.addEventListener('toggle', () => { this._detailsOpen = details.open; });
+    this.querySelectorAll('input[data-erv-feature]').forEach(cb =>
+      cb.addEventListener('change', e => this._featureChanged(e.target)));
+    const entitiesDetails = this.querySelector('#erv-entities-details');
+    if (entitiesDetails) entitiesDetails.addEventListener('toggle', () => { this._detailsOpen = entitiesDetails.open; });
+    const featuresDetails = this.querySelector('#erv-features-details');
+    if (featuresDetails) featuresDetails.addEventListener('toggle', () => { this._featuresOpen = featuresDetails.open; });
   }
 
   async _loadDevices() {
