@@ -79,8 +79,8 @@ If Developer Tools → States shows different IDs, edit the `ENT` map in `erv-da
 
 ## Notes
 
-- **Responsive layout**: the dashboard adapts to the card's actual width, not just the browser window; panels stack in embedded or narrow cards, the container is capped for large screens, and the on-image labels scale with the image size.
-- **Sections**: the Device/cutaway section and its compact Filter readout stay expanded; Controls, Live Metrics, Trends, Diagnostics, Runtime, and System collapse from their headers.
+- **Responsive layout**: the dashboard adapts to the card's actual width, not just the browser window; HA section grid options use full-width/automatic-height sizing, and host-width observation reflows compact and narrow sections immediately.
+- **Sections**: the Device/cutaway section and its compact Filter readout stay expanded; Controls, Live Metrics, Trends, Diagnostics, Runtime, and System collapse from their headers. Collapsed state, top-bar height, and board layout preferences are remembered across refreshes; **Reset Layout** clears them.
 - The dashboard is fault-tolerant: if a browser feature (e.g. storage) is unavailable, initialization continues and any warnings are shown in a notice bar inside the card.
 - The page loads the Material Design Icons font from a CDN; an internet connection is needed for icons (all other functionality works offline).
 - If your ESPHome entity IDs differ, only the `ENT` map needs editing — everything else works as-is.

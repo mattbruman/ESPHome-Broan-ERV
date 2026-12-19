@@ -45,10 +45,13 @@ body.transparent-background, body.transparent-background .container { background
 .dash-icon { width:1em; height:1em; fill:currentColor; display:inline-block; vertical-align:-0.125em; }
 
 /* ==================== HEADER ==================== */
-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;
-  padding:10px 14px; background:var(--bg-panel); border-radius:15px; }
+header { position:relative; display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;
+  padding:10px 14px; background:var(--bg-panel); border-radius:15px; overflow:hidden; }
 header h1 { font-size:1.3em; display:flex; align-items:center; gap:10px; color:var(--accent); }
 .header-actions { display:flex; align-items:center; gap:10px; }
+.header-resize-handle { position:absolute; left:50%; bottom:2px; width:56px; height:10px; transform:translateX(-50%); cursor:ns-resize; z-index:7; touch-action:none; }
+.header-resize-handle::after { content:""; position:absolute; left:8px; right:8px; bottom:2px; height:2px; background:var(--border); border-radius:2px; }
+.header-resize-handle:hover::after { background:var(--accent); }
 .icon-btn { background:var(--input-bg); border:1px solid var(--border); color:var(--text);
   width:38px; height:38px; border-radius:10px; font-size:1.2em; cursor:pointer; }
 .status-badge { display:flex; align-items:center; gap:8px; padding:8px 16px;
@@ -209,6 +212,12 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
   .header-actions { flex-wrap:wrap; }
   .metrics-grid { grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); }
 }
+:host(.section-compact) .board { flex-direction:column; }
+:host(.section-compact) .col-splitter { display:none; }
+:host(.section-compact) .column, :host(.section-compact) .column[data-column="left"], :host(.section-compact) .column[data-column="right"] { flex:1 1 auto; width:100%; }
+:host(.section-compact) .charts-grid { grid-template-columns:1fr; }
+:host(.section-narrow) header { flex-direction:column; align-items:stretch; }
+:host(.section-narrow) .header-actions { flex-wrap:wrap; }
 @media (max-width:768px){
   header{flex-direction:column;gap:10px}
   .panel-section{padding:12px}
@@ -232,6 +241,7 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
       <button id="debug-toggle" class="icon-btn" title="Entity diagnostics"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M15.07,11.25L14.17,12.17C13.45,12.89 13,13.5 13,15H11V14.5C11,13.39 11.45,12.39 12.17,11.67L13.41,10.41C13.78,10.05 14,9.55 14,9C14,7.89 13.1,7 12,7A2,2 0 0,0 10,9H8A4,4 0 0,1 12,5A4,4 0 0,1 16,9C16,9.88 15.64,10.67 15.07,11.25M13,19H11V17H13M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12C22,6.47 17.5,2 12,2Z"/></svg></button>
       <button id="theme-toggle" class="icon-btn" title="Toggle dark/light (Default theme)"><svg class="dash-icon" viewBox="0 0 24 24" id="theme-icon"><path d="M3.55 19.09L4.96 20.5L6.76 18.71L5.34 17.29M12 6C8.69 6 6 8.69 6 12S8.69 18 12 18 18 15.31 18 12C18 8.68 15.31 6 12 6M20 13H23V11H20M17.24 18.71L19.04 20.5L20.45 19.09L18.66 17.29M20.45 5L19.04 3.6L17.24 5.39L18.66 6.81M13 1H11V4H13M6.76 5.39L4.96 3.6L3.55 5L5.34 6.81L6.76 5.39M1 13H4V11H1M13 20H11V23H13"/></svg></button>
     </div>
+    <span class="header-resize-handle" id="header-resize-handle" title="Drag to resize top bar" role="separator" aria-label="Resize top bar" aria-orientation="horizontal"></span>
   </header>
 
   <div class="board" id="board">
@@ -949,6 +959,8 @@ function renderDebug() {
 
 /* ==================== BOARD LAYOUT (two columns, drag anywhere + resize) ==================== */
 const BOARD_LAYOUT_KEY = 'erv_ha_board_layout';
+const COLLAPSED_SECTIONS_KEY = 'erv_ha_collapsed_sections';
+const HEADER_HEIGHT_KEY = 'erv_ha_header_height';
 const DEFAULT_LAYOUT = {
   left: ['image', 'controls'],
   right: ['metrics', 'trends', 'diagnostics', 'runtime', 'system'],
@@ -959,6 +971,7 @@ let draggedBlock = null;
 function initCollapsibleSections() {
   const board = ROOT.getElementById('board');
   if (!board) return;
+  const collapsedSections = safeGetObject(COLLAPSED_SECTIONS_KEY);
   board.querySelectorAll('.block.panel-section').forEach(block => {
     const heading = block.querySelector(':scope > h2');
     if (!heading || block.querySelector(':scope > .section-content')) return;
@@ -972,16 +985,45 @@ function initCollapsibleSections() {
     const toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'section-toggle';
-    toggle.setAttribute('aria-expanded', 'true');
     toggle.setAttribute('aria-controls', content.id);
     toggle.innerHTML = heading.innerHTML + '<span class="section-chevron" aria-hidden="true"></span>';
     heading.innerHTML = '';
     heading.appendChild(toggle);
     block.classList.add('collapsible-section');
+    const collapsed = collapsedSections[block.dataset.block] === true;
+    block.classList.toggle('collapsed', collapsed);
+    toggle.setAttribute('aria-expanded', String(!collapsed));
     toggle.addEventListener('click', () => {
-      const collapsed = block.classList.toggle('collapsed');
-      toggle.setAttribute('aria-expanded', String(!collapsed));
+      const isCollapsed = block.classList.toggle('collapsed');
+      collapsedSections[block.dataset.block] = isCollapsed;
+      safeSet(COLLAPSED_SECTIONS_KEY, JSON.stringify(collapsedSections));
+      toggle.setAttribute('aria-expanded', String(!isCollapsed));
     });
+  });
+}
+function initHeaderResize() {
+  const header = ROOT.querySelector('header');
+  const handle = ROOT.getElementById('header-resize-handle');
+  if (!header || !handle) return;
+  const savedHeight = parseFloat(safeGet(HEADER_HEIGHT_KEY));
+  if (savedHeight) header.style.height = Math.max(48, Math.min(240, savedHeight)) + 'px';
+  handle.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    const startY = e.clientY;
+    const startHeight = header.getBoundingClientRect().height || header.offsetHeight || 60;
+    const onMove = ev => {
+      header.style.height = Math.max(48, Math.min(240, startHeight + ev.clientY - startY)) + 'px';
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      const height = header.getBoundingClientRect().height || parseFloat(header.style.height) || 60;
+      safeSet(HEADER_HEIGHT_KEY, String(Math.round(height)));
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
   });
 }
 function initLayout() {
@@ -989,6 +1031,7 @@ function initLayout() {
   const board = ROOT.getElementById('board');
   if (!board) return;
   initCollapsibleSections();
+  initHeaderResize();
   board.querySelectorAll('.block').forEach(block => {
     if (!block.querySelector(':scope > .block-handle')) {
       const handle = document.createElement('span');
@@ -1116,9 +1159,18 @@ function persistBoardLayout() {
 }
 function resetLayout() {
   safeRemove(BOARD_LAYOUT_KEY);
+  safeRemove(COLLAPSED_SECTIONS_KEY);
+  safeRemove(HEADER_HEIGHT_KEY);
   safeRemove(CONFIG.layoutSectionsKey); safeRemove(CONFIG.layoutMetricsKey);
-  if (!CARD_HOST) { location.reload(); return; }
   const board = ROOT.getElementById('board');
+  const header = ROOT.querySelector('header');
+  if (header) header.style.height = '';
+  if (board) board.querySelectorAll('.collapsible-section').forEach(block => {
+    block.classList.remove('collapsed');
+    const toggle = block.querySelector(':scope > h2 > .section-toggle');
+    if (toggle) toggle.setAttribute('aria-expanded', 'true');
+  });
+  if (!CARD_HOST) { location.reload(); return; }
   DEFAULT_LAYOUT.left.concat(DEFAULT_LAYOUT.right).forEach(name => {
     const block = board.querySelector(`[data-block="${name}"]`);
     const col = DEFAULT_LAYOUT.left.includes(name) ? 'left' : 'right';
