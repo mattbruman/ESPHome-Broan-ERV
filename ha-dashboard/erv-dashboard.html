@@ -46,7 +46,7 @@ body.transparent-background, body.transparent-background .container { background
 
 /* ==================== HEADER ==================== */
 header { position:relative; display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;
-  padding:10px 14px; background:var(--bg-panel); border-radius:15px; overflow:hidden; }
+  padding:10px 14px; background:var(--bg-panel); border-radius:15px; min-width:0; max-width:100%; }
 header h1 { font-size:1.3em; display:flex; align-items:center; gap:10px; color:var(--accent); }
 .header-actions { display:flex; align-items:center; gap:10px; }
 .icon-btn { background:var(--input-bg); border:1px solid var(--border); color:var(--text);
@@ -121,7 +121,6 @@ header h1 { font-size:1.3em; display:flex; align-items:center; gap:10px; color:v
 .board > .panel-section { margin-bottom:0; }
 .column > .panel-section { margin-bottom:0; }
 .panel-section h2 { font-size:1.05em; margin-bottom:12px; display:flex; align-items:center; gap:8px; color:var(--accent); }
-.device-header { font-size:1.05em; margin-bottom:10px; display:flex; align-items:center; gap:8px; color:var(--accent); }
 .section-toggle { width:100%; display:flex; align-items:center; gap:8px; padding:0; border:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
 .section-toggle:focus-visible { outline:2px solid var(--accent); outline-offset:4px; border-radius:4px; }
 .section-content { min-width:0; }
@@ -195,14 +194,25 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
 #debug-content p { font-size:0.85em; opacity:0.8; margin-bottom:8px; }
 
 @media (max-width:1024px){
-  .board { flex-direction:column; }
+  .board { flex-direction:row; flex-wrap:wrap; align-items:stretch; }
   .col-splitter { display:none; }
-  .column, .column[data-column="left"], .column[data-column="right"] { flex:1 1 auto; width:100%; }
+  .column, .column[data-column="left"], .column[data-column="right"] { display:contents; }
+  .board [data-block="image"] { order:1; flex:1 1 60%; width:auto !important; }
+  .board [data-block="metrics"] { order:2; flex:1 1 40%; width:auto !important; }
+  .board [data-block="fan_reason"] { order:3; flex:0 0 100%; width:100% !important; }
+  .board [data-block="controls"] { order:4; flex:0 0 100%; width:100% !important; }
+  .board [data-block="trends"], .board [data-block="diagnostics"], .board [data-block="runtime"], .board [data-block="system"] { order:5; flex:0 0 100%; width:100% !important; }
+  .charts-grid { grid-template-columns:1fr; }
 }
 @container (max-width:1024px){
-  .board { flex-direction:column; }
+  .board { flex-direction:row; flex-wrap:wrap; align-items:stretch; }
   .col-splitter { display:none; }
-  .column, .column[data-column="left"], .column[data-column="right"] { flex:1 1 auto; width:100%; }
+  .column, .column[data-column="left"], .column[data-column="right"] { display:contents; }
+  .board [data-block="image"] { order:1; flex:1 1 60%; width:auto !important; }
+  .board [data-block="metrics"] { order:2; flex:1 1 40%; width:auto !important; }
+  .board [data-block="fan_reason"] { order:3; flex:0 0 100%; width:100% !important; }
+  .board [data-block="controls"] { order:4; flex:0 0 100%; width:100% !important; }
+  .board [data-block="trends"], .board [data-block="diagnostics"], .board [data-block="runtime"], .board [data-block="system"] { order:5; flex:0 0 100%; width:100% !important; }
   .charts-grid { grid-template-columns:1fr; }
 }
 @container (max-width:640px){
@@ -210,9 +220,14 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
   .header-actions { flex-wrap:wrap; }
   .metrics-grid { grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); }
 }
-:host(.section-compact) .board { flex-direction:column; }
+:host(.section-compact) .board { flex-direction:row; flex-wrap:wrap; align-items:stretch; }
 :host(.section-compact) .col-splitter { display:none; }
-:host(.section-compact) .column, :host(.section-compact) .column[data-column="left"], :host(.section-compact) .column[data-column="right"] { flex:1 1 auto; width:100%; }
+:host(.section-compact) .column, :host(.section-compact) .column[data-column="left"], :host(.section-compact) .column[data-column="right"] { display:contents; }
+:host(.section-compact) .board [data-block="image"] { order:1; flex:1 1 60%; width:auto !important; }
+:host(.section-compact) .board [data-block="metrics"] { order:2; flex:1 1 40%; width:auto !important; }
+:host(.section-compact) .board [data-block="fan_reason"] { order:3; flex:0 0 100%; width:100% !important; }
+:host(.section-compact) .board [data-block="controls"] { order:4; flex:0 0 100%; width:100% !important; }
+:host(.section-compact) .board [data-block="trends"], :host(.section-compact) .board [data-block="diagnostics"], :host(.section-compact) .board [data-block="runtime"], :host(.section-compact) .board [data-block="system"] { order:5; flex:0 0 100%; width:100% !important; }
 :host(.section-compact) .charts-grid { grid-template-columns:1fr; }
 :host(.section-narrow) header { flex-direction:column; align-items:stretch; }
 :host(.section-narrow) .header-actions { flex-wrap:wrap; }
@@ -245,7 +260,6 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
   <div class="board" id="board">
     <div class="column" id="column-left" data-column="left">
 <div class="block erv-visualization" data-block="image">
-      <h2 class="device-header"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M8.58 14C8.3 13.55 8.11 13.03 8.06 12.5H15.94C15.89 13.03 15.7 13.55 15.47 14H8.58M12 16C10.97 16 10.08 15.61 9.38 15H14.63C13.92 15.61 13.03 16 12 16M12 8C13.03 8 13.92 8.39 14.63 9H9.38C10.08 8.39 10.97 8 12 8M8.58 10H15.42C15.7 10.45 15.89 10.97 15.94 11.5H8.06C8.11 10.97 8.3 10.45 8.58 10M3 3V21H21V3H3M12 18C8.67 18 6 15.33 6 12S8.67 6 12 6 18 8.67 18 12 15.33 18 12 18Z"/></svg> Device</h2>
       <div class="image-container">
         <img src="erv-cutaway-transparent.webp" alt="ERV Cutaway" class="erv-image">
         <svg class="airflow-overlay" viewBox="0 0 1167 1094" preserveAspectRatio="none">
