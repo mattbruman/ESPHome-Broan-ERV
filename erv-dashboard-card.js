@@ -291,7 +291,7 @@ const DASHBOARD_HTML = `
       </div>
     </div>
 <div class="block panel-section trends-section" data-block="trends">
-      <h2><svg class="dash-icon" viewBox="0 0 24 24"><path d="M3,14L3.5,14.07L8.07,9.5C7.89,8.85 8.06,8.11 8.59,7.59C9.37,6.8 10.63,6.8 11.41,7.59C11.94,8.11 12.11,8.85 11.93,9.5L14.5,12.07L15,12C15.18,12 15.35,12 15.5,12.07L19.07,8.5C19,8.35 19,8.18 19,8A2,2 0 0,1 21,6A2,2 0 0,1 23,8A2,2 0 0,1 21,10C20.82,10 20.65,10 20.5,9.93L16.93,13.5C17,13.65 17,13.82 17,14A2,2 0 0,1 15,16A2,2 0 0,1 13,14L13.07,13.5L10.5,10.93C10.18,11 9.82,11 9.5,10.93L4.93,15.5L5,16A2,2 0 0,1 3,18A2,2 0 0,1 1,16A2,2 0 0,1 3,14Z"/></svg> Trends <span class="hint">~6h, 1-min averages, from Home Assistant history</span></h2>
+      <h2><svg class="dash-icon" viewBox="0 0 24 24"><path d="M3,14L3.5,14.07L8.07,9.5C7.89,8.85 8.06,8.11 8.59,7.59C9.37,6.8 10.63,6.8 11.41,7.59C11.94,8.11 12.11,8.85 11.93,9.5L14.5,12.07L15,12C15.18,12 15.35,12 15.5,12.07L19.07,8.5C19,8.35 19,8.18 19,8A2,2 0 0,1 21,6A2,2 0 0,1 23,8A2,2 0 0,1 21,10C20.82,10 20.65,10 20.5,9.93L16.93,13.5C17,13.65 17,13.82 17,14A2,2 0 0,1 15,16A2,2 0 0,1 13,14L13.07,13.5L10.5,10.93C10.18,11 9.82,11 9.5,10.93L4.93,15.5L5,16A2,2 0 0,1 3,18A2,2 0 0,1 1,16A2,2 0 0,1 3,14Z"/></svg> Trends <span class="hint" id="trends-hint">~6h, 1-min averages, from Home Assistant history</span></h2>
       <div class="charts-grid">
         <div class="chart-box"><div class="chart-title">Airflow (CFM)</div><canvas id="chart-cfm" width="340" height="140"></canvas></div>
         <div class="chart-box"><div class="chart-title">Temperatures (°C)</div><canvas id="chart-temps" width="340" height="140"></canvas></div>
@@ -1013,6 +1013,7 @@ function loadTrends() { trends = safeGetArray(CONFIG.trendsKey); }
 
 async function loadHistoryTrends() {
   if (!hass) return;
+  const hint = ROOT.getElementById('trends-hint');
   const callWS = typeof hass.callWS === 'function'
     ? (msg) => hass.callWS(msg)
     : (hass.connection ? (msg) => hass.connection.sendMessage(msg) : null);
@@ -1026,30 +1027,35 @@ async function loadHistoryTrends() {
   if (!specs.length) return;
   const end = new Date();
   const start = new Date(end.getTime() - 6 * 3600 * 1000);
-  const results = await Promise.all(specs.map(s =>
-    callWS({
-      type: 'history/get_period',
+  let res;
+  try {
+    res = await callWS({
+      type: 'history/history_during_period',
       start_time: start.toISOString(),
       end_time: end.toISOString(),
-      entity_id: s.id,
+      entity_ids: specs.map(s => s.id),
+      include_start_time_state: true,
       significant_changes_only: false,
-      minimal_response: true,
-    }).then(res => ({
-      key: s.key,
-      states: Array.isArray(res) ? res : ((res && res[s.id]) || []),
-    })),
-  ));
+      minimal_response: false,
+      no_attributes: true,
+    });
+  } catch (e) {
+    if (hint) hint.textContent = 'HA history unavailable (local only)';
+    throw e;
+  }
+  const statesByEntity = res || {};
   const buckets = new Map();
-  results.forEach(({ key, states }) => {
+  specs.forEach(s => {
+    const states = Array.isArray(statesByEntity) ? statesByEntity : (statesByEntity[s.id] || []);
     states.forEach(st => {
-      const t = new Date(st.last_changed || st.last_updated).getTime();
-      const v = parseFloat(st.state);
+      const t = new Date(st.last_changed || st.last_updated || st.lc || st.lu).getTime();
+      const v = parseFloat(st.state !== undefined ? st.state : st.s);
       if (isNaN(t) || isNaN(v)) return;
       const minute = Math.floor(t / 60000);
       if (!buckets.has(minute)) buckets.set(minute, { t: minute * 60000, sums: {}, counts: {} });
       const b = buckets.get(minute);
-      b.sums[key] = (b.sums[key] || 0) + v;
-      b.counts[key] = (b.counts[key] || 0) + 1;
+      b.sums[s.key] = (b.sums[s.key] || 0) + v;
+      b.counts[s.key] = (b.counts[s.key] || 0) + 1;
     });
   });
   const points = Array.from(buckets.values()).map(b => {
@@ -1059,12 +1065,18 @@ async function loadHistoryTrends() {
     });
     return p;
   }).sort((a, b) => a.t - b.t);
+  if (!points.length) {
+    if (hint) hint.textContent = 'No HA history found (local only)';
+    return;
+  }
   trends = points.slice(-CONFIG.trendsMaxPoints);
   currentMinuteBucket = trends.length ? Math.floor(trends[trends.length - 1].t / 60000) : null;
   safeSet(CONFIG.trendsKey, JSON.stringify(trends));
   console.info(`ERV: loaded ${trends.length} trend points from Home Assistant history`);
+  if (hint) hint.textContent = `~6h, 1-min averages, HA history (${trends.length} pts)`;
   drawAllCharts();
 }
+
 function recordTrendPoint() {
   const point = { t: Date.now(), cfm: num('total_cfm') ?? 0, tempIn: num('temp_intake'), tempEx: num('temp_exhaust'), power: num('power') };
   const minute = Math.floor(point.t / 60000);
