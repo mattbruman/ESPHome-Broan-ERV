@@ -2,6 +2,13 @@
 
 A comprehensive ESPHome-based controller for whole-house Energy Recovery Ventilators (ERVs) with a custom web UI.
 
+<img width="1049" height="893" alt="Screenshot 2026-12-19 204917" src="https://github.com/user-attachments/assets/bf1e966e-6a0f-4dbc-b5cb-64bb78a3bb43" />
+<img width="1093" height="902" alt="Screenshot 2026-12-19 204500" src="https://github.com/user-attachments/assets/849297d5-2b7e-42e0-8cb9-571932d15eaf" />
+
+
+https://github.com/user-attachments/assets/f78c9795-5d45-4a06-aaec-bdeb1e2d06c2
+
+
 ## Overview
 
 This project transforms a Waveshare ESP32-S3-Relay-6CH board into a smart ERV controller with:
