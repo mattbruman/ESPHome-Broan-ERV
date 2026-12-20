@@ -83,6 +83,7 @@ If Developer Tools → States shows different IDs, edit the `ENT` map in `erv-da
 - **Compact arrangement**: wider compact sections keep the ERV image and Live Metrics side by side, with drag and resize handles on every section. Narrow mobile-width sections stack the panels without overriding their saved desktop widths, and the Device block has no heading label.
 - **Sections**: the Device/cutaway section and its compact Filter readout stay expanded; Controls, Fan Reason, Live Metrics, Trends, Diagnostics, Runtime, and System collapse from their headers. Collapsed state, top-bar width, and board layout preferences are remembered across refreshes; **Reset Layout** clears them.
 - **Fan Reason**: the Fan Reason panel reads the `input_text` helper written by the air-quality blueprint (default `input_text.erv_fan_reason`). Select a different helper under **Entity overrides** in the card editor if needed.
+- **Diagnostics**: warnings include a measured explanation, balance context, and a recommended check instead of only generic labels such as “Fan Issue” or “Fan Degradation?”.
 - The dashboard is fault-tolerant: if a browser feature (e.g. storage) is unavailable, initialization continues and any warnings are shown in a notice bar inside the card.
 - The page loads the Material Design Icons font from a CDN; an internet connection is needed for icons (all other functionality works offline).
 - If your ESPHome entity IDs differ, only the `ENT` map needs editing — everything else works as-is.

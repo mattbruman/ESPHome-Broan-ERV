@@ -180,6 +180,9 @@ header h1 { font-size:1.3em; display:flex; align-items:center; gap:10px; color:v
 .info-item:last-child { border-bottom:none; }
 .info-label { opacity:0.7; font-size:0.85em; }
 .info-value { font-weight:600; color:var(--accent); text-align:right; font-size:0.85em; word-break:break-all; }
+.diagnostic-reason { margin-top:8px; padding:8px 10px; background:var(--input-bg); border-radius:8px;
+  font-size:0.8em; line-height:1.4; overflow-wrap:anywhere; }
+.diagnostic-reason strong { color:var(--accent); }
 
 /* ==================== TRENDS ==================== */
 .charts-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:10px; }
@@ -343,6 +346,7 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
         <div class="info-item"><span class="info-label">Exhaust CFM/RPM:</span><span class="info-value" id="exhaust-eff">--</span></div>
         <div class="info-item"><span class="info-label">Fault / Warning:</span><span class="info-value"><span id="fault-status">--</span> / <span id="warning-status">--</span></span></div>
       </div>
+      <div class="diagnostic-reason"><strong>Why:</strong> <span id="diagnostic-reason">--</span></div>
     </div>
 <div class="block panel-section" data-block="runtime" id="section-runtime">
       <h2><svg class="dash-icon" viewBox="0 0 24 24"><path d="M19.03 7.39L20.45 5.97C20 5.46 19.55 5 19.04 4.56L17.62 6C16.07 4.74 14.12 4 12 4C7.03 4 3 8.03 3 13S7.03 22 12 22C17 22 21 17.97 21 13C21 10.88 20.26 8.93 19.03 7.39M13 14H11V7H13V14M15 1H9V3H15V1Z"/></svg> Runtime</h2>
@@ -702,6 +706,60 @@ function updateDashboard() {
   if (!hass) return;
   try { updateDashboardUnsafe(); } catch (e) { console.error('ERV dashboard update error:', e); }
 }
+const DIAGNOSTIC_CFM_PER_RPM_THRESHOLD = 0.3;
+function fanHealthLabel(value) {
+  const health = value || '';
+  if (health.includes('Degradation')) return 'Low airflow per RPM';
+  if (health === 'Low Airflow') return 'Low fan airflow';
+  if (health === 'Sensor Fault') return 'Fan sensor fault';
+  return health || '--';
+}
+function diagnosticLabel(value, health) {
+  if ((value || '') === 'Fan Issue') {
+    if ((health || '').includes('Degradation')) return 'Fan efficiency warning';
+    if (health === 'Low Airflow') return 'Low fan airflow';
+    if (health === 'Sensor Fault') return 'Fan sensor fault';
+    return 'Fan issue';
+  }
+  return value || '--';
+}
+function diagnosticExplanation(d) {
+  const health = d.fanHealth || '';
+  const status = d.diagnostic || '';
+  const fault = d.fault || 'OK';
+  const warning = d.warning || 'OK';
+  const sc = d.supplyCfm || 0, sr = d.supplyRpm || 0;
+  const ec = d.exhaustCfm || 0, er = d.exhaustRpm || 0;
+  const supplyRatio = sr > 1 ? sc / sr : null;
+  const exhaustRatio = er > 1 ? ec / er : null;
+  const balance = d.balance || '--';
+  const imbalance = d.imbalance;
+  if (fault !== 'OK') return `ERV reports fault "${fault}". Check the ERV controller or display for the fault code.`;
+  if (warning !== 'OK') return `ERV reports warning "${warning}". Check the ERV controller or display for the warning code.`;
+  if (health.includes('Degradation')) {
+    const low = [];
+    if (supplyRatio !== null && supplyRatio < DIAGNOSTIC_CFM_PER_RPM_THRESHOLD) low.push(`supply ${fmt(supplyRatio, 3)}`);
+    if (exhaustRatio !== null && exhaustRatio < DIAGNOSTIC_CFM_PER_RPM_THRESHOLD) low.push(`exhaust ${fmt(exhaustRatio, 3)}`);
+    const measured = low.length ? low.join(' and ') : `supply ${fmt(supplyRatio, 3)} and exhaust ${fmt(exhaustRatio, 3)}`;
+    return `Low airflow per RPM: ${measured} CFM/RPM (threshold ${fmt(DIAGNOSTIC_CFM_PER_RPM_THRESHOLD, 3)}). Airflow balance is ${balance} (${fmt(imbalance === null ? null : Math.abs(imbalance), 1)}% difference). Check airflow sensor calibration and filter restriction; balanced airflow alone does not explain this warning.`;
+  }
+  if (health === 'Low Airflow') {
+    const low = [];
+    if (sr > 100 && sc < 5) low.push(`supply ${fmt(sr, 0)} RPM but only ${fmt(sc, 0)} CFM`);
+    if (er > 100 && ec < 5) low.push(`exhaust ${fmt(er, 0)} RPM but only ${fmt(ec, 0)} CFM`);
+    return `Low airflow despite fan rotation: ${low.join(' and ') || 'one fan reports very little airflow'}. Check for a blocked port or heavy filter restriction, then verify the airflow sensor.`;
+  }
+  if (health === 'Sensor Fault') {
+    return `RPM and CFM readings disagree: supply ${fmt(sc, 0)} CFM at ${fmt(sr, 0)} RPM; exhaust ${fmt(ec, 0)} CFM at ${fmt(er, 0)} RPM. Check sensor wiring and calibration.`;
+  }
+  if (status === 'Airflow Imbalance' || (Number.isFinite(imbalance) && Math.abs(imbalance) > 20)) {
+    return `Supply and exhaust airflow differ by ${fmt(imbalance === null ? null : Math.abs(imbalance), 1)}% (${balance}). Check for a blocked port or uneven fan speed.`;
+  }
+  if (status === 'Fan Issue' || (health && health !== 'OK' && health !== 'Idle')) {
+    return `ESPHome reports ${health || status || 'a fan issue'}. Supply: ${fmt(sc, 0)} CFM at ${fmt(sr, 0)} RPM; exhaust: ${fmt(ec, 0)} CFM at ${fmt(er, 0)} RPM. Check fan operation and airflow sensors.`;
+  }
+  return 'No fan, airflow-balance, fault, or warning issue is currently detected.';
+}
 function updateDashboardUnsafe() {
   setText('supply-cfm', fmt(num('supply_cfm'), 0));
   setText('supply-rpm', fmt(num('supply_rpm'), 0));
@@ -727,14 +785,23 @@ function updateDashboardUnsafe() {
   const sr = num('supply_rpm') || 0, er = num('exhaust_rpm') || 0;
   const running = sr > 0 || er > 0;
   const imb = num('imbalance') ?? (((sc + ec) / 2 < 1) ? 0 : (sc - ec) / ((sc + ec) / 2) * 100);
+  const fanHealth = txt('fan_health');
+  const diagnostic = txt('diagnostic');
+  const fault = txt('fault') || 'OK';
+  const warning = txt('warning') || 'OK';
+  const balance = txt('balance_status') || '--';
   setText('airflow-imbalance', fmt(imb, 1));
-  setText('balance-status', txt('balance_status') || '--');
-  setText('fan-health', txt('fan_health') || '--');
+  setText('balance-status', balance);
+  setText('fan-health', fanHealthLabel(fanHealth));
   setText('supply-eff', fmt(num('supply_eff') ?? (sr > 1 ? sc / sr : null), 3));
   setText('exhaust-eff', fmt(num('exhaust_eff') ?? (er > 1 ? ec / er : null), 3));
-  setText('fault-status', txt('fault') || 'OK');
-  setText('warning-status', txt('warning') || 'OK');
-  setText('diagnostic-status', txt('diagnostic') || '--');
+  setText('fault-status', fault);
+  setText('warning-status', warning);
+  setText('diagnostic-status', diagnosticLabel(diagnostic, fanHealth));
+  setText('diagnostic-reason', diagnosticExplanation({
+    fanHealth, diagnostic, fault, warning, balance,
+    supplyCfm: sc, supplyRpm: sr, exhaustCfm: ec, exhaustRpm: er, imbalance: imb,
+  }));
 
   setText('run-total', fmt(num('run_total'), 2)); setText('run-min', fmt(num('run_min'), 2));
   setText('run-max', fmt(num('run_max'), 2)); setText('run-turbo', fmt(num('run_turbo'), 2));
