@@ -396,8 +396,8 @@ function fmt(value, decimals = 0) {
 }
 
 function fmtTemp(value) {
-    if (value === null || value === undefined || isNaN(value)) return '--°F';
-    return `${Number(value).toFixed(1)}°F`;
+    if (value === null || value === undefined || isNaN(value)) return '--°C';
+    return `${Number(value).toFixed(1)}°C`;
 }
 
 function updateFilterBar(percentage) {

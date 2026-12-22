@@ -454,6 +454,7 @@ const ROLE_RULES = {
 };
 let roles = {};
 const DEFAULT_TEMPERATURE_UNIT = '°F';
+const DEFAULT_ENTITY_TEMPERATURE_UNIT = '°C';
 let cardConfig = {};
 let ROOT = document;
 let CARD_HOST = null;
@@ -771,9 +772,9 @@ function updateDashboardUnsafe() {
   setText('supply-rpm', fmt(num('supply_rpm'), 0));
   setText('exhaust-cfm', fmt(num('exhaust_cfm'), 0));
   setText('exhaust-rpm', fmt(num('exhaust_rpm'), 0));
-  setText('temp-intake', fmtTemp(num('temp_intake')));
-  setText('temp-exhaust', fmtTemp(num('temp_exhaust')));
-  setText('temp-delta', fmt(num('temp_delta'), 1));
+  setText('temp-intake', fmtTemp(num('temp_intake'), 'temp_intake'));
+  setText('temp-exhaust', fmtTemp(num('temp_exhaust'), 'temp_exhaust'));
+  setText('temp-delta', fmt(temperatureValue('temp_delta', num('temp_delta'), true), 1));
   setText('temp-delta-unit', temperatureUnit());
   setText('heat-efficiency', fmt(num('heat_eff'), 0));
   setText('power', fmt(num('power'), 1));
@@ -951,22 +952,27 @@ function normalizeTemperatureUnit(unit) {
   if (value === 'c' || value === 'celsius') return '°C';
   return null;
 }
-function temperatureUnit() {
-  if (hass && hass.states) {
-    const ids = [roles.temp_intake || ENT.temp_intake, roles.temp_exhaust || ENT.temp_exhaust, roles.temp_delta || ENT.temp_delta];
-    for (const id of ids) {
-      const entity = id && hass.states[id];
-      const unit = entity && entity.attributes && normalizeTemperatureUnit(entity.attributes.unit_of_measurement);
-      if (unit) return unit;
-    }
-    const configured = hass.config && hass.config.units && normalizeTemperatureUnit(hass.config.units.temperature);
-    if (configured) return configured;
-  }
-  return DEFAULT_TEMPERATURE_UNIT;
+function entityTemperatureUnit(role) {
+  const id = roles[role] || ENT[role];
+  const entity = hass && hass.states && id ? hass.states[id] : null;
+  const unit = entity && entity.attributes && normalizeTemperatureUnit(entity.attributes.unit_of_measurement);
+  return unit || DEFAULT_ENTITY_TEMPERATURE_UNIT;
 }
-function fmtTemp(v) {
+function temperatureUnit() {
+  return normalizeTemperatureUnit(cardConfig.temperature_unit) || DEFAULT_TEMPERATURE_UNIT;
+}
+function convertTemperature(value, fromUnit, toUnit, delta = false) {
+  if (value === null || value === undefined || isNaN(value) || fromUnit === toUnit) return value;
+  if (delta) return fromUnit === '°C' ? value * 9 / 5 : value * 5 / 9;
+  return fromUnit === '°C' ? value * 9 / 5 + 32 : (value - 32) * 5 / 9;
+}
+function temperatureValue(role, value, delta = false) {
+  return convertTemperature(value, entityTemperatureUnit(role), temperatureUnit(), delta);
+}
+function fmtTemp(v, role = 'temp_intake') {
   const unit = temperatureUnit();
-  return (v === null || v === undefined || isNaN(v)) ? '--' + unit : Number(v).toFixed(1) + unit;
+  const converted = convertTemperature(v, entityTemperatureUnit(role), unit);
+  return (converted === null || converted === undefined || isNaN(converted)) ? '--' + unit : Number(converted).toFixed(1) + unit;
 }
 function toggleHumiditySetpoint(show) { ROOT.getElementById('humidity-setpoint-group').style.display = show ? 'block' : 'none'; }
 
@@ -1295,8 +1301,8 @@ async function loadHistoryTrends() {
   }
   const specs = [
     { key: 'cfm', id: roles.total_cfm || ENT.total_cfm },
-    { key: 'tempIn', id: roles.temp_intake || ENT.temp_intake },
-    { key: 'tempEx', id: roles.temp_exhaust || ENT.temp_exhaust },
+    { key: 'tempIn', id: roles.temp_intake || ENT.temp_intake, role: 'temp_intake' },
+    { key: 'tempEx', id: roles.temp_exhaust || ENT.temp_exhaust, role: 'temp_exhaust' },
     { key: 'power', id: roles.power || ENT.power },
   ].filter(s => s.id && hass.states[s.id]);
   if (!specs.length) {
@@ -1334,8 +1340,9 @@ async function loadHistoryTrends() {
     states.forEach(st => {
       if (!st || typeof st !== 'object') return;
       const t = historyTimestamp(st);
-      const v = parseFloat(st.state !== undefined ? st.state : st.s);
+      let v = parseFloat(st.state !== undefined ? st.state : st.s);
       if (t === null || isNaN(t) || isNaN(v)) return;
+      if (s.role) v = temperatureValue(s.role, v);
       const minute = Math.floor(t / 60000);
       if (!buckets.has(minute)) buckets.set(minute, { t: minute * 60000, sums: {}, counts: {} });
       const b = buckets.get(minute);
@@ -1365,7 +1372,7 @@ async function loadHistoryTrends() {
 }
 
 function recordTrendPoint() {
-  const point = { t: Date.now(), cfm: num('total_cfm') ?? 0, tempIn: num('temp_intake'), tempEx: num('temp_exhaust'), power: num('power') };
+  const point = { t: Date.now(), cfm: num('total_cfm') ?? 0, tempIn: temperatureValue('temp_intake', num('temp_intake')), tempEx: temperatureValue('temp_exhaust', num('temp_exhaust')), power: num('power') };
   const minute = Math.floor(point.t / 60000);
   if (currentMinuteBucket === minute && trends.length) trends[trends.length - 1] = point;
   else {

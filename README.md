@@ -189,7 +189,7 @@ This device can be fully integrated with Home Assistant:
    - `sensor.house_erv_intake_temperature` / `sensor.house_erv_exhaust_temperature`
    - `sensor.house_erv_erv_power_draw`
 
-5. **Outdoor temperature for efficiency**: Configured to use `sensor.home_weather_temp` (°F). This configuration treats ERV temperature inputs as °F and converts them to °C for the heat-recovery calculation.
+5. **Outdoor temperature for efficiency**: Configured to use `sensor.home_weather_temp` (°F, auto-converted to °C). The HACS card reads HA temperature entity units and converts values to °F by default for display; the efficiency calculation continues to use °C.
 
 ## Home Assistant Blueprints & Automations
 
