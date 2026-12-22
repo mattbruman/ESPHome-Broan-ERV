@@ -187,12 +187,12 @@ sensor:
     temperature:
       name: "Intake Temperature"
       id: temp_intake
-      unit_of_measurement: "°C"
+      unit_of_measurement: "°F"
       accuracy_decimals: 1
     temperature_out:
       name: "Exhaust Temperature"
       id: temp_exhaust
-      unit_of_measurement: "°C"
+      unit_of_measurement: "°F"
       accuracy_decimals: 1
     supply_fan_cfm:
       name: "Supply Fan CFM"
@@ -227,7 +227,7 @@ sensor:
     entity_id: ${outdoor_temp_entity}
 
   # Convert outdoor temp from °F to °C for the efficiency calculation
-  # (ERV temperature sensors are assumed to report °C)
+  # (ERV temperature sensors report °F and are converted to °C below)
   - platform: template
     name: "Outdoor Temperature °C"
     id: outdoor_temp_c
@@ -272,7 +272,7 @@ sensor:
   - platform: template
     name: "Temperature Delta"
     id: temp_delta
-    unit_of_measurement: "°C"
+    unit_of_measurement: "°F"
     accuracy_decimals: 1
     lambda: |-
       return id(temp_intake).state - id(temp_exhaust).state;
@@ -376,8 +376,8 @@ sensor:
   # ==================== EFFICIENCY ====================
 
   # Sensible heat recovery effectiveness (estimate).
-  # T_supply = temp_intake (supply air delivered after core, reads high)
-  # T_return = temp_exhaust (return air from living space)
+  # T_supply = temp_intake (ERV reports °F; converted to °C below)
+  # T_return = temp_exhaust (ERV reports °F; converted to °C below)
   # T_out    = outdoor temperature (converted to °C from substitutions entity at top)
   - platform: template
     name: "Heat Recovery Efficiency"
@@ -386,8 +386,8 @@ sensor:
     accuracy_decimals: 0
     lambda: |-
       float t_out = id(outdoor_temp_c).state;
-      float t_supply = id(temp_intake).state;
-      float t_return = id(temp_exhaust).state;
+      float t_supply = (id(temp_intake).state - 32.0f) * 5.0f / 9.0f;
+      float t_return = (id(temp_exhaust).state - 32.0f) * 5.0f / 9.0f;
       if (isnan(t_out) || isnan(t_supply) || isnan(t_return)) return 0.0f;
       float denom = t_return - t_out;
       if (fabs(denom) < 1.0f) return 0.0f;
