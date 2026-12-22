@@ -271,9 +271,9 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
             <div class="label-value"><span id="exhaust-cfm">--</span> CFM</div>
             <div class="label-subvalue"><span id="exhaust-rpm">--</span> RPM</div></div>
         </div>
-        <div class="temp-label temp-intake"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M15 13V5A3 3 0 0 0 9 5V13A5 5 0 1 0 15 13M12 4A1 1 0 0 1 13 5V12H11V5A1 1 0 0 1 12 4Z"/></svg><span id="temp-intake">--°C</span></div>
-        <div class="temp-label temp-exhaust"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M15 13V5A3 3 0 0 0 9 5V13A5 5 0 1 0 15 13M12 4A1 1 0 0 1 13 5H11A1 1 0 0 1 12 4Z"/></svg><span id="temp-exhaust">--°C</span></div>
-        <div class="core-label"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M8.5 4.5L5.4 9.5L8.5 14.7L5.2 20.5L3.4 19.6L6.1 14.7L3 9.5L6.7 3.6L8.5 4.5M14.7 4.4L11.6 9.5L14.7 14.5L11.4 20.3L9.6 19.4L12.3 14.5L9.2 9.5L12.9 3.5L14.7 4.4M21 4.4L17.9 9.5L21 14.5L17.7 20.3L15.9 19.4L18.6 14.5L15.5 9.5L19.2 3.5L21 4.4"/></svg><span>Δ <span id="temp-delta">--</span>°C</span></div>
+        <div class="temp-label temp-intake"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M15 13V5A3 3 0 0 0 9 5V13A5 5 0 1 0 15 13M12 4A1 1 0 0 1 13 5V12H11V5A1 1 0 0 1 12 4Z"/></svg><span id="temp-intake">--°F</span></div>
+        <div class="temp-label temp-exhaust"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M15 13V5A3 3 0 0 0 9 5V13A5 5 0 1 0 15 13M12 4A1 1 0 0 1 13 5H11A1 1 0 0 1 12 4Z"/></svg><span id="temp-exhaust">--°F</span></div>
+        <div class="core-label"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M8.5 4.5L5.4 9.5L8.5 14.7L5.2 20.5L3.4 19.6L6.1 14.7L3 9.5L6.7 3.6L8.5 4.5M14.7 4.4L11.6 9.5L14.7 14.5L11.4 20.3L9.6 19.4L12.3 14.5L9.2 9.5L12.9 3.5L14.7 4.4M21 4.4L17.9 9.5L21 14.5L17.7 20.3L15.9 19.4L18.6 14.5L15.5 9.5L19.2 3.5L21 4.4"/></svg><span>Δ <span id="temp-delta">--</span><span id="temp-delta-unit">°F</span></span></div>
         <div class="efficiency-badge"><svg class="dash-icon" viewBox="0 0 24 24"><path d="M17,8C8,10 5.9,16.17 3.82,21.34L5.71,22L6.66,19.7C7.14,19.87 7.64,20 8,20C19,20 22,3 22,3C21,5 14,5.25 9,6.25C4,7.25 2,11.5 2,13.5C2,15.5 3.75,17.25 3.75,17.25C7,8 17,8 17,8Z"/></svg><span>Heat Reclaim <span id="heat-efficiency">--</span>%</span></div>
       </div>
       <div class="filter-section" data-filter-section>
@@ -332,7 +332,7 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
       <h2><svg class="dash-icon" viewBox="0 0 24 24"><path d="M3,14L3.5,14.07L8.07,9.5C7.89,8.85 8.06,8.11 8.59,7.59C9.37,6.8 10.63,6.8 11.41,7.59C11.94,8.11 12.11,8.85 11.93,9.5L14.5,12.07L15,12C15.18,12 15.35,12 15.5,12.07L19.07,8.5C19,8.35 19,8.18 19,8A2,2 0 0,1 21,6A2,2 0 0,1 23,8A2,2 0 0,1 21,10C20.82,10 20.65,10 20.5,9.93L16.93,13.5C17,13.65 17,13.82 17,14A2,2 0 0,1 15,16A2,2 0 0,1 13,14L13.07,13.5L10.5,10.93C10.18,11 9.82,11 9.5,10.93L4.93,15.5L5,16A2,2 0 0,1 3,18A2,2 0 0,1 1,16A2,2 0 0,1 3,14Z"/></svg> Trends <span class="hint" id="trends-hint">~6h, 1-min averages, from Home Assistant history</span></h2>
       <div class="charts-grid">
         <div class="chart-box"><div class="chart-title">Airflow (CFM)</div><canvas id="chart-cfm" width="340" height="140"></canvas></div>
-        <div class="chart-box"><div class="chart-title">Temperatures (°C)</div><canvas id="chart-temps" width="340" height="140"></canvas></div>
+        <div class="chart-box"><div class="chart-title" id="temp-chart-title">Temperatures (°F)</div><canvas id="chart-temps" width="340" height="140"></canvas></div>
         <div class="chart-box"><div class="chart-title">Power (W)</div><canvas id="chart-power" width="340" height="140"></canvas></div>
       </div>
     </div>
@@ -453,6 +453,7 @@ const ROLE_RULES = {
   humidity_setpoint: {domain:'number', all:['humidity setpoint']},
 };
 let roles = {};
+const DEFAULT_TEMPERATURE_UNIT = '°F';
 let cardConfig = {};
 let ROOT = document;
 let CARD_HOST = null;
@@ -773,6 +774,7 @@ function updateDashboardUnsafe() {
   setText('temp-intake', fmtTemp(num('temp_intake')));
   setText('temp-exhaust', fmtTemp(num('temp_exhaust')));
   setText('temp-delta', fmt(num('temp_delta'), 1));
+  setText('temp-delta-unit', temperatureUnit());
   setText('heat-efficiency', fmt(num('heat_eff'), 0));
   setText('power', fmt(num('power'), 1));
   setText('energy-total', fmt(num('energy_total'), 3));
@@ -943,7 +945,29 @@ function syncControls() {
 
 function setText(id, value) { const el = ROOT.getElementById(id); if (el) el.textContent = value; }
 function fmt(v, d = 0) { return (v === null || v === undefined || isNaN(v)) ? '--' : Number(v).toFixed(d); }
-function fmtTemp(v) { return (v === null || v === undefined || isNaN(v)) ? '--°C' : Number(v).toFixed(1) + '°C'; }
+function normalizeTemperatureUnit(unit) {
+  const value = String(unit || '').toLowerCase().replace('°', '');
+  if (value === 'f' || value === 'fahrenheit') return '°F';
+  if (value === 'c' || value === 'celsius') return '°C';
+  return null;
+}
+function temperatureUnit() {
+  if (hass && hass.states) {
+    const ids = [roles.temp_intake || ENT.temp_intake, roles.temp_exhaust || ENT.temp_exhaust, roles.temp_delta || ENT.temp_delta];
+    for (const id of ids) {
+      const entity = id && hass.states[id];
+      const unit = entity && entity.attributes && normalizeTemperatureUnit(entity.attributes.unit_of_measurement);
+      if (unit) return unit;
+    }
+    const configured = hass.config && hass.config.units && normalizeTemperatureUnit(hass.config.units.temperature);
+    if (configured) return configured;
+  }
+  return DEFAULT_TEMPERATURE_UNIT;
+}
+function fmtTemp(v) {
+  const unit = temperatureUnit();
+  return (v === null || v === undefined || isNaN(v)) ? '--' + unit : Number(v).toFixed(1) + unit;
+}
 function toggleHumiditySetpoint(show) { ROOT.getElementById('humidity-setpoint-group').style.display = show ? 'block' : 'none'; }
 
 /* ==================== CONTROLS (via Home Assistant services) ==================== */
@@ -1351,6 +1375,7 @@ function recordTrendPoint() {
 }
 function drawAllCharts() {
   const accent = getComputedStyle(THEME_ROOT).getPropertyValue('--supply').trim() || '#42a5f5';
+  setText('temp-chart-title', `Temperatures (${temperatureUnit()})`);
   drawChart(ROOT.getElementById('chart-cfm'), [{ key: 'cfm', color: accent, label: 'Total CFM' }]);
   drawChart(ROOT.getElementById('chart-temps'), [{ key: 'tempIn', color: '#42a5f5', label: 'Intake' }, { key: 'tempEx', color: '#ffa726', label: 'Exhaust' }]);
   drawChart(ROOT.getElementById('chart-power'), [{ key: 'power', color: '#66bb6a', label: 'Power' }]);
