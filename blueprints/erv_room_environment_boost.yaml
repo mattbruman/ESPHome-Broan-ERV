@@ -72,6 +72,16 @@ blueprint:
           mode: box
           unit_of_measurement: min
 
+  variables:
+    dining_humidity_sensor: !input dining_humidity_sensor
+    luke_humidity_sensor: !input luke_humidity_sensor
+    luke_co2_sensor: !input luke_co2_sensor
+    emma_co2_sensor: !input emma_co2_sensor
+    request_helper: !input request_helper
+    humidity_threshold: !input humidity_threshold
+    co2_threshold: !input co2_threshold
+    boost_minutes: !input boost_minutes
+
 triggers:
   - trigger: numeric_state
     entity_id: !input dining_humidity_sensor
@@ -135,7 +145,7 @@ actions:
                 id: emma_co2_high
         sequence:
           - variables:
-              duration_minutes: "{{ !input boost_minutes | int }}"
+              duration_minutes: "{{ boost_minutes | int }}"
               duration_delay: >-
                 {{ '%02d:%02d:00' | format(((duration_minutes | int) / 60) | int, (duration_minutes | int) % 60) }}
           - service: input_text.set_value
@@ -143,9 +153,9 @@ actions:
               entity_id: !input request_helper
             data:
               value: >-
-                max|Room humidity/CO2 elevated; Dining {{ states('!input dining_humidity_sensor') }}%,
-                Luke {{ states('!input luke_humidity_sensor') }}% / {{ states('!input luke_co2_sensor') }} ppm,
-                Emma {{ states('!input emma_co2_sensor') }} ppm
+                max|Room humidity/CO2 elevated; Dining {{ states(dining_humidity_sensor) }}%,
+                Luke {{ states(luke_humidity_sensor) }}% / {{ states(luke_co2_sensor) }} ppm,
+                Emma {{ states(emma_co2_sensor) }} ppm
           - service: notify.notify
             data:
               title: ERV Room Boost
@@ -168,12 +178,12 @@ actions:
             timeout: "{{ duration_delay }}"
             continue_on_timeout: true
           - wait_template: >-
-              {% set hum = !input humidity_threshold | float %}
-              {% set co2 = !input co2_threshold | float %}
-              {{ (states('!input dining_humidity_sensor') | float(hum)) < hum
-                 and (states('!input luke_humidity_sensor') | float(hum)) < hum
-                 and (states('!input luke_co2_sensor') | float(co2)) < co2
-                 and (states('!input emma_co2_sensor') | float(co2)) < co2 }}
+              {% set hum = humidity_threshold | float %}
+              {% set co2 = co2_threshold | float %}
+              {{ (states(dining_humidity_sensor) | float(hum)) < hum
+                 and (states(luke_humidity_sensor) | float(hum)) < hum
+                 and (states(luke_co2_sensor) | float(co2)) < co2
+                 and (states(emma_co2_sensor) | float(co2)) < co2 }}
           - service: input_text.set_value
             target:
               entity_id: !input request_helper

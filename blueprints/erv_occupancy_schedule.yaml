@@ -35,6 +35,13 @@ blueprint:
         entity:
           domain: input_text
 
+  variables:
+    person_1: !input person_1
+    person_2: !input person_2
+    person_3: !input person_3
+    person_4: !input person_4
+    request_helper: !input request_helper
+
 triggers:
   - trigger: state
     entity_id: !input person_1
@@ -58,8 +65,8 @@ actions:
   - if:
       - condition: template
         value_template: >-
-          {{ states('!input person_1') == 'home' or states('!input person_2') == 'home'
-             or states('!input person_3') == 'home' or states('!input person_4') == 'home' }}
+          {{ states(person_1) == 'home' or states(person_2) == 'home'
+             or states(person_3) == 'home' or states(person_4) == 'home' }}
     then:
       - service: input_text.set_value
         target:

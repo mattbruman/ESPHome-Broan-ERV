@@ -50,6 +50,13 @@ blueprint:
           mode: box
           unit_of_measurement: min
 
+  variables:
+    outdoor_temp_sensor: !input outdoor_temp_sensor
+    request_helper: !input request_helper
+    cold_threshold: !input cold_threshold
+    hot_threshold: !input hot_threshold
+    boost_minutes: !input boost_minutes
+
 triggers:
   - trigger: numeric_state
     entity_id: !input outdoor_temp_sensor
@@ -85,7 +92,7 @@ actions:
                 id: hot
         sequence:
           - variables:
-              duration_minutes: "{{ !input boost_minutes | int }}"
+              duration_minutes: "{{ boost_minutes | int }}"
               duration_delay: >-
                 {{ '%02d:%02d:00' | format(((duration_minutes | int) / 60) | int, (duration_minutes | int) % 60) }}
           - service: input_text.set_value
@@ -93,13 +100,13 @@ actions:
               entity_id: !input request_helper
             data:
               value: >-
-                max|Outdoor {{ states('!input outdoor_temp_sensor') }}°F; boosting for
+                max|Outdoor {{ states(outdoor_temp_sensor) }}°F; boosting for
                 {{ duration_minutes }} minutes
           - service: notify.notify
             data:
               title: ERV Weather Boost
               message: >-
-                Outdoor temperature extreme ({{ states('!input outdoor_temp_sensor') }}).
+                Outdoor temperature extreme ({{ states(outdoor_temp_sensor) }}).
                 Requested MAX for {{ duration_minutes }} minutes through the ERV arbiter.
           - delay: "{{ duration_delay }}"
           - service: input_text.set_value
