@@ -42,6 +42,12 @@ blueprint:
           mode: box
           unit_of_measurement: ppm
 
+  variables:
+    co2_sensor: !input co2_sensor
+    request_helper: !input request_helper
+    low_threshold: !input low_threshold
+    high_threshold: !input high_threshold
+
 triggers:
   - trigger: state
     entity_id: !input co2_sensor
@@ -54,18 +60,18 @@ conditions: []
 
 actions:
   - variables:
-      co2_value: "{{ states('!input co2_sensor') | float(-1) }}"
-      previous_request: "{{ states('!input request_helper') | trim }}"
+      co2_value: "{{ states(co2_sensor) | float(-1) }}"
+      previous_request: "{{ states(request_helper) | trim }}"
   - choose:
       - conditions:
           - condition: template
-            value_template: "{{ (co2_value | float) >= 0 and (co2_value | float) > (!input high_threshold | float) }}"
+            value_template: "{{ (co2_value | float) >= 0 and (co2_value | float) > (high_threshold | float) }}"
         sequence:
           - service: input_text.set_value
             target:
               entity_id: !input request_helper
             data:
-              value: "max|CO2 {{ co2_value }} ppm is above {{ !input high_threshold }} ppm"
+              value: "max|CO2 {{ co2_value }} ppm is above {{ high_threshold }} ppm"
           - if:
               - condition: template
                 value_template: "{{ not previous_request.startswith('max|') }}"
@@ -74,16 +80,16 @@ actions:
                 data:
                   title: ERV CO2 Boost
                   message: >-
-                    CO2 is {{ states('!input co2_sensor') }} ppm - requested MAX through the ERV arbiter.
+                    CO2 is {{ states(co2_sensor) }} ppm - requested MAX through the ERV arbiter.
       - conditions:
           - condition: template
-            value_template: "{{ (co2_value | float) >= 0 and (co2_value | float) < (!input low_threshold | float) }}"
+            value_template: "{{ (co2_value | float) >= 0 and (co2_value | float) < (low_threshold | float) }}"
         sequence:
           - service: input_text.set_value
             target:
               entity_id: !input request_helper
             data:
-              value: "auto|CO2 {{ co2_value }} ppm is below {{ !input low_threshold }} ppm"
+              value: "auto|CO2 {{ co2_value }} ppm is below {{ low_threshold }} ppm"
       - conditions:
           - condition: template
             value_template: "{{ (co2_value | float) < 0 }}"

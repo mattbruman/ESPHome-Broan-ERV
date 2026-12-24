@@ -62,6 +62,16 @@ blueprint:
         entity:
           domain: input_text
 
+  variables:
+    erv_fan_mode: !input erv_fan_mode
+    co2_request: !input co2_request
+    weather_request: !input weather_request
+    occupancy_request: !input occupancy_request
+    room_request: !input room_request
+    air_quality_request: !input air_quality_request
+    previous_mode_helper: !input previous_mode_helper
+    reason_helper: !input reason_helper
+
 triggers:
   - trigger: state
     entity_id: !input co2_request
@@ -86,19 +96,19 @@ conditions: []
 
 actions:
   - variables:
-      co2_raw: "{{ states('!input co2_request') | trim }}"
-      weather_raw: "{{ states('!input weather_request') | trim }}"
-      occupancy_raw: "{{ states('!input occupancy_request') | trim }}"
-      room_raw: "{{ states('!input room_request') | trim }}"
-      air_raw: "{{ states('!input air_quality_request') | trim }}"
+      co2_raw: "{{ states(co2_request) | trim }}"
+      weather_raw: "{{ states(weather_request) | trim }}"
+      occupancy_raw: "{{ states(occupancy_request) | trim }}"
+      room_raw: "{{ states(room_request) | trim }}"
+      air_raw: "{{ states(air_quality_request) | trim }}"
       co2_mode: "{{ co2_raw.split('|')[0] | trim if co2_raw else 'none' }}"
       weather_mode: "{{ weather_raw.split('|')[0] | trim if weather_raw else 'none' }}"
       occupancy_mode: "{{ occupancy_raw.split('|')[0] | trim if occupancy_raw else 'none' }}"
       room_mode: "{{ room_raw.split('|')[0] | trim if room_raw else 'none' }}"
       air_mode: "{{ air_raw.split('|')[0] | trim if air_raw else 'none' }}"
-      previous_raw: "{{ states('!input previous_mode_helper') | trim }}"
+      previous_raw: "{{ states(previous_mode_helper) | trim }}"
       previous_saved: "{{ '' if previous_raw in ['', 'unknown', 'unavailable', 'none'] else previous_raw }}"
-      current_mode: "{{ states('!input erv_fan_mode') | trim }}"
+      current_mode: "{{ states(erv_fan_mode) | trim }}"
       previous_to_save: "{{ current_mode if current_mode not in ['', 'unknown', 'unavailable', 'max', 'turbo'] else 'auto' }}"
       boost_mode: >-
         {% set ns = namespace(mode='none', priority=0) %}
