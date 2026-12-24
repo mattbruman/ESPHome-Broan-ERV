@@ -62,15 +62,15 @@ blueprint:
         entity:
           domain: input_text
 
-  variables:
-    erv_fan_mode: !input erv_fan_mode
-    co2_request: !input co2_request
-    weather_request: !input weather_request
-    occupancy_request: !input occupancy_request
-    room_request: !input room_request
-    air_quality_request: !input air_quality_request
-    previous_mode_helper: !input previous_mode_helper
-    reason_helper: !input reason_helper
+variables:
+  erv_fan_mode: !input erv_fan_mode
+  co2_request: !input co2_request
+  weather_request: !input weather_request
+  occupancy_request: !input occupancy_request
+  room_request: !input room_request
+  air_quality_request: !input air_quality_request
+  previous_mode_helper: !input previous_mode_helper
+  reason_helper: !input reason_helper
 
 triggers:
   - trigger: state

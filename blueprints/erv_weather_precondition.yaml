@@ -50,12 +50,12 @@ blueprint:
           mode: box
           unit_of_measurement: min
 
-  variables:
-    outdoor_temp_sensor: !input outdoor_temp_sensor
-    request_helper: !input request_helper
-    cold_threshold: !input cold_threshold
-    hot_threshold: !input hot_threshold
-    boost_minutes: !input boost_minutes
+variables:
+  outdoor_temp_sensor: !input outdoor_temp_sensor
+  request_helper: !input request_helper
+  cold_threshold: !input cold_threshold
+  hot_threshold: !input hot_threshold
+  boost_minutes: !input boost_minutes
 
 triggers:
   - trigger: numeric_state
