@@ -14,6 +14,8 @@
   --shadow:rgba(0,0,0,0.3); --input-bg:rgba(255,255,255,0.1);
   --supply:#42a5f5; --exhaust:#ffa726; --success:#66bb6a; --warning:#ffa726; --error:#ef5350;
   --core:rgba(156,39,176,0.9);
+  --air-supply:#22b14c; --air-exhaust:#a349a4;
+  --air-supply-mixed:#ec1f26; --air-exhaust-mixed:#144683;
 }
 [data-theme="light"], :host([data-theme="light"]) {
   --bg-gradient:linear-gradient(135deg,#e3f2fd 0%,#f5f5f5 100%);
@@ -90,8 +92,8 @@ header h1 { font-size:1.3em; display:flex; align-items:center; gap:10px; color:v
 .airflow-overlay { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 .airflow-path { opacity:0; transition:opacity 0.5s; }
 .airflow-path.active { opacity:1; }
-.supply-arrow { fill:var(--supply); filter:drop-shadow(0 0 4px var(--supply)); }
-.exhaust-arrow { fill:var(--exhaust); filter:drop-shadow(0 0 4px var(--exhaust)); }
+.supply-arrow { fill:var(--air-supply); filter:drop-shadow(0 0 4px var(--air-supply)); }
+.exhaust-arrow { fill:var(--air-exhaust); filter:drop-shadow(0 0 4px var(--air-exhaust)); }
 
 /* --- On-image labels --- */
 .sensor-label { position:absolute; display:flex; align-items:center; gap:10px; gap:clamp(4px,1.5cqw,10px); padding:10px 14px; padding:clamp(6px,2cqw,12px) clamp(8px,2.5cqw,16px);
@@ -243,8 +245,8 @@ footer { text-align:center; padding:10px; opacity:0.7; font-size:0.8em; display:
         <img src="erv-cutaway-transparent.webp" alt="ERV Cutaway" class="erv-image">
         <svg class="airflow-overlay" viewBox="0 0 1167 1094" preserveAspectRatio="none">
           <defs>
-            <path id="supplyCurve" d="M 0 471 C 36 466 119 408 217 444 C 315 480 436 708 586 687 C 736 666 1020 387 1117 318 C 1167 249 1159 280 1167 273" fill="none"/>
-            <path id="exhaustCurve" d="M 0 309 C 9 310 0 333 55 318 C 153 303 433 252 586 219 C 739 186 898 156 973 120 C 1048 84 1026 20 1036 0" fill="none"/>
+            <path id="supplyCurve" d="M 0 471 C 36.0 468.0 135.3 460.2 216 453 C 296.7 445.8 426.2 413.3 484 428 C 541.8 442.7 541.2 491.3 563 541 C 584.8 590.7 574.5 697.5 615 726 C 655.5 754.5 765.7 742.7 806 712 C 846.3 681.3 868.7 590.3 857 542 C 845.3 493.7 751.8 467.2 736 422 C 720.2 376.8 731.7 314.8 762 271 C 792.3 227.2 850.5 195.0 918 159 C 985.5 123.0 1125.5 72.3 1167 55" fill="none"/>
+            <path id="exhaustCurve" d="M 0 312 C 32.2 320.7 130.8 325.7 193 364 C 255.2 402.3 295.2 514.0 373 542 C 450.8 570.0 608.3 514.8 660 532 C 711.7 549.2 663.5 621.8 683 645 C 702.5 668.2 739.8 699.2 777 671 C 814.2 642.8 875.0 531.0 906 476 C 937.0 421.0 919.5 378.2 963 341 C 1006.5 303.8 1133.0 267.7 1167 253" fill="none"/>
           </defs>
           <g class="airflow-path" id="supply-path">
             <path class="flow-arrow supply-arrow" d="M-18,-12 L18,0 L-18,12 L-8,0 Z"></path>
@@ -837,7 +839,19 @@ function updateERVStatus(running) {
 }
 
 const flow = { supply: null, exhaust: null, duration: 4,
-  supplyColor: '#42a5f5', exhaustColor: '#ffa726', rafId: null };
+  supplyColor: '#22b14c', exhaustColor: '#a349a4',
+  supplyMixedColor: '#ec1f26', exhaustMixedColor: '#144683', rafId: null };
+
+function findMixPhase(curve, length) {
+  let bestPhase = 0.5, bestDistance = Infinity;
+  for (let i = 0; i <= 100; i++) {
+    const distance = length * i / 100;
+    const p = curve.getPointAtLength(distance);
+    const d = Math.hypot(p.x - 586, p.y - 547);
+    if (d < bestDistance) { bestDistance = d; bestPhase = length ? distance / length : 0.5; }
+  }
+  return bestPhase;
+}
 
 function initFlow() {
   const setup = (groupId, curveId) => {
@@ -845,7 +859,9 @@ function initFlow() {
     const group = ROOT.getElementById(groupId);
     const arrows = Array.from(ROOT.querySelectorAll(`#${groupId} .flow-arrow`));
     if (!curve || !group || !arrows.length || typeof curve.getTotalLength !== 'function') return null;
-    return { curve, group, arrows, length: curve.getTotalLength(), phase: 0 };
+    const length = curve.getTotalLength();
+    return { curve, group, arrows, length, phase: 0,
+      mixPhase: findMixPhase(curve, length) };
   };
   flow.supply = setup('supply-path', 'supplyCurve');
   flow.exhaust = setup('exhaust-path', 'exhaustCurve');
@@ -856,8 +872,8 @@ function animateFlow(time) {
   if (!flow.lastTime) flow.lastTime = time;
   const dt = Math.min(0.1, (time - flow.lastTime) / 1000);
   flow.lastTime = time;
-  animateStream(flow.supply, dt, flow.supplyColor, flow.exhaustColor);
-  animateStream(flow.exhaust, dt, flow.exhaustColor, flow.supplyColor);
+  animateStream(flow.supply, dt, flow.supplyColor, flow.supplyMixedColor);
+  animateStream(flow.exhaust, dt, flow.exhaustColor, flow.exhaustMixedColor);
 }
 function animateStream(stream, dt, from, to) {
   if (!stream || !stream.group.classList.contains('active')) return;
@@ -869,7 +885,10 @@ function animateStream(stream, dt, from, to) {
     const p2 = stream.curve.getPointAtLength(Math.min(stream.length, dist + 2));
     const angle = Math.atan2(p2.y - p.y, p2.x - p.x) * 180 / Math.PI;
     arrow.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${angle.toFixed(1)})`);
-    arrow.style.fill = lerpColor(from, to, phase);
+    const mixPhase = stream.mixPhase ?? 0.5;
+    const mixStart = Math.max(0, mixPhase - 0.12), mixEnd = Math.min(1, mixPhase + 0.12);
+    const mix = phase <= mixStart ? 0 : phase >= mixEnd ? 1 : (phase - mixStart) / (mixEnd - mixStart);
+    arrow.style.fill = lerpColor(from, to, mix);
   });
 }
 function parseHex(c) {
@@ -894,8 +913,10 @@ function updateFlowSpeed() {
   const cfm = num('total_cfm') || num('supply_cfm') || num('exhaust_cfm') || 0;
   flow.duration = flowDurationForCfm(cfm);
   const styles = getComputedStyle(THEME_ROOT);
-  flow.supplyColor = styles.getPropertyValue('--supply').trim() || '#42a5f5';
-  flow.exhaustColor = styles.getPropertyValue('--exhaust').trim() || '#ffa726';
+  flow.supplyColor = styles.getPropertyValue('--air-supply').trim() || '#22b14c';
+  flow.exhaustColor = styles.getPropertyValue('--air-exhaust').trim() || '#a349a4';
+  flow.supplyMixedColor = styles.getPropertyValue('--air-supply-mixed').trim() || '#ec1f26';
+  flow.exhaustMixedColor = styles.getPropertyValue('--air-exhaust-mixed').trim() || '#144683';
 }
 
 const pendingSelects = new Map();
