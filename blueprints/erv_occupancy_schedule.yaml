@@ -35,12 +35,12 @@ blueprint:
         entity:
           domain: input_text
 
-  variables:
-    person_1: !input person_1
-    person_2: !input person_2
-    person_3: !input person_3
-    person_4: !input person_4
-    request_helper: !input request_helper
+variables:
+  person_1: !input person_1
+  person_2: !input person_2
+  person_3: !input person_3
+  person_4: !input person_4
+  request_helper: !input request_helper
 
 triggers:
   - trigger: state

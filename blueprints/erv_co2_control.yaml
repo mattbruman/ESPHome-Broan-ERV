@@ -42,11 +42,11 @@ blueprint:
           mode: box
           unit_of_measurement: ppm
 
-  variables:
-    co2_sensor: !input co2_sensor
-    request_helper: !input request_helper
-    low_threshold: !input low_threshold
-    high_threshold: !input high_threshold
+variables:
+  co2_sensor: !input co2_sensor
+  request_helper: !input request_helper
+  low_threshold: !input low_threshold
+  high_threshold: !input high_threshold
 
 triggers:
   - trigger: state

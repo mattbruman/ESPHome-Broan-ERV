@@ -72,15 +72,15 @@ blueprint:
           mode: box
           unit_of_measurement: min
 
-  variables:
-    dining_humidity_sensor: !input dining_humidity_sensor
-    luke_humidity_sensor: !input luke_humidity_sensor
-    luke_co2_sensor: !input luke_co2_sensor
-    emma_co2_sensor: !input emma_co2_sensor
-    request_helper: !input request_helper
-    humidity_threshold: !input humidity_threshold
-    co2_threshold: !input co2_threshold
-    boost_minutes: !input boost_minutes
+variables:
+  dining_humidity_sensor: !input dining_humidity_sensor
+  luke_humidity_sensor: !input luke_humidity_sensor
+  luke_co2_sensor: !input luke_co2_sensor
+  emma_co2_sensor: !input emma_co2_sensor
+  request_helper: !input request_helper
+  humidity_threshold: !input humidity_threshold
+  co2_threshold: !input co2_threshold
+  boost_minutes: !input boost_minutes
 
 triggers:
   - trigger: numeric_state
