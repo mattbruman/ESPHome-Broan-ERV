@@ -14,8 +14,8 @@
   --shadow:rgba(0,0,0,0.3); --input-bg:rgba(255,255,255,0.1);
   --supply:#42a5f5; --exhaust:#ffa726; --success:#66bb6a; --warning:#ffa726; --error:#ef5350;
   --core:rgba(156,39,176,0.9);
-  --air-supply:#22b14c; --air-exhaust:#a349a4;
-  --air-supply-mixed:#ec1f26; --air-exhaust-mixed:#144683;
+  --air-supply:#ec1f26; --air-exhaust:#144683;
+  --air-supply-mixed:#144683; --air-exhaust-mixed:#ec1f26;
 }
 [data-theme="light"], :host([data-theme="light"]) {
   --bg-gradient:linear-gradient(135deg,#e3f2fd 0%,#f5f5f5 100%);
@@ -839,8 +839,8 @@ function updateERVStatus(running) {
 }
 
 const flow = { supply: null, exhaust: null, duration: 4,
-  supplyColor: '#22b14c', exhaustColor: '#a349a4',
-  supplyMixedColor: '#ec1f26', exhaustMixedColor: '#144683', rafId: null };
+  supplyColor: '#ec1f26', exhaustColor: '#144683',
+  supplyMixedColor: '#144683', exhaustMixedColor: '#ec1f26', rafId: null };
 
 function findMixPhase(curve, length) {
   let bestPhase = 0.5, bestDistance = Infinity;
@@ -913,10 +913,10 @@ function updateFlowSpeed() {
   const cfm = num('total_cfm') || num('supply_cfm') || num('exhaust_cfm') || 0;
   flow.duration = flowDurationForCfm(cfm);
   const styles = getComputedStyle(THEME_ROOT);
-  flow.supplyColor = styles.getPropertyValue('--air-supply').trim() || '#22b14c';
-  flow.exhaustColor = styles.getPropertyValue('--air-exhaust').trim() || '#a349a4';
-  flow.supplyMixedColor = styles.getPropertyValue('--air-supply-mixed').trim() || '#ec1f26';
-  flow.exhaustMixedColor = styles.getPropertyValue('--air-exhaust-mixed').trim() || '#144683';
+  flow.supplyColor = styles.getPropertyValue('--air-supply').trim() || '#ec1f26';
+  flow.exhaustColor = styles.getPropertyValue('--air-exhaust').trim() || '#144683';
+  flow.supplyMixedColor = styles.getPropertyValue('--air-supply-mixed').trim() || '#144683';
+  flow.exhaustMixedColor = styles.getPropertyValue('--air-exhaust-mixed').trim() || '#ec1f26';
 }
 
 const pendingSelects = new Map();
