@@ -265,14 +265,13 @@
                   below: 1000
               timeout: "{{ duration_delay }}"
               continue_on_timeout: true
-            - wait_template:
-                value_template: >-
-                  {% set hum = 55 | float %}
-                  {% set co2 = 1000 | float %}
-                  {{ (states('sensor.home_humidity') | float(hum)) < hum
-                     and (states('sensor.luke_room_sensor_humidity') | float(hum)) < hum
-                     and (states('sensor.luke_co2_value') | float(co2)) < co2
-                     and (states('sensor.emma_co2_value') | float(co2)) < co2 }}
+            - wait_template: >-
+                {% set hum = 55 | float %}
+                {% set co2 = 1000 | float %}
+                {{ (states('sensor.home_humidity') | float(hum)) < hum
+                   and (states('sensor.luke_room_sensor_humidity') | float(hum)) < hum
+                   and (states('sensor.luke_co2_value') | float(co2)) < co2
+                   and (states('sensor.emma_co2_value') | float(co2)) < co2 }}
             - service: input_text.set_value
               target:
                 entity_id: input_text.erv_fan_request_room
