@@ -1,8 +1,9 @@
 blueprint:
   name: ERV Occupancy-Based Ventilation Scheduling
   description: >
-    Sets the ERV to Auto when anyone is home and to Min (energy-saving
-    ventilation) when everyone is away. Uses person entities.
+    Publishes an Auto baseline when anyone is home and a Min baseline when
+    everyone is away. The ERV Fan Mode Arbiter gives occupancy priority over
+    other baseline requests while still allowing Max/Turbo boosts to win.
     Recommended: person.matt, person.andie, person.emma, person.luke.
   domain: automation
   input:
@@ -17,15 +18,22 @@ blueprint:
         entity:
           domain: person
     person_3:
-      name: Person 3 (optional - set to a person you always want included)
+      name: Person 3
       selector:
         entity:
           domain: person
-    erv_fan_mode:
-      name: ERV Fan Mode Selector
+    person_4:
+      name: Person 4
       selector:
         entity:
-          domain: select
+          domain: person
+    request_helper:
+      name: Occupancy request helper (input_text)
+      description: Request helper read by the ERV Fan Mode Arbiter
+      default: input_text.erv_fan_request_occupancy
+      selector:
+        entity:
+          domain: input_text
 
 triggers:
   - trigger: state
@@ -37,49 +45,42 @@ triggers:
   - trigger: state
     entity_id: !input person_3
     id: person3
+  - trigger: state
+    entity_id: !input person_4
+    id: person4
+  - trigger: homeassistant
+    event: start
+    id: start
 
 conditions: []
 
 actions:
-  - choose:
-      - conditions:
-          - condition: or
-            conditions:
-              - condition: state
-                entity_id: !input person_1
-                state: home
-              - condition: state
-                entity_id: !input person_2
-                state: home
-              - condition: state
-                entity_id: !input person_3
-                state: home
-        sequence:
-          - service: select.select_option
-            target:
-              entity_id: !input erv_fan_mode
-            data:
-              option: auto
-      - conditions:
-          - condition: or
-            conditions:
-              - condition: state
-                entity_id: !input person_1
-                state: home
-              - condition: state
-                entity_id: !input person_2
-                state: home
-              - condition: state
-                entity_id: !input person_3
-                state: home
-        sequence: []
-    default:
-      - service: select.select_option
+  - if:
+      - condition: template
+        value_template: >-
+          {{ states('!input person_1') == 'home' or states('!input person_2') == 'home'
+             or states('!input person_3') == 'home' or states('!input person_4') == 'home' }}
+    then:
+      - service: input_text.set_value
         target:
-          entity_id: !input erv_fan_mode
+          entity_id: !input request_helper
         data:
-          option: min
-      - service: notify.notify
+          value: "auto|Occupancy: someone is home"
+    else:
+      - service: input_text.set_value
+        target:
+          entity_id: !input request_helper
         data:
-          title: ERV Away Mode
-          message: Everyone is away - ERV set to MIN ventilation.
+          value: "min|Occupancy: everyone is away"
+      - if:
+          - condition: not
+            conditions:
+              - condition: trigger
+                id: start
+        then:
+          - service: notify.notify
+            data:
+              title: ERV Away Mode
+              message: Everyone is away - requested MIN ventilation through the ERV arbiter.
+
+mode: restart

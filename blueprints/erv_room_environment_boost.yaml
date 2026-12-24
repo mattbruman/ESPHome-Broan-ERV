@@ -1,13 +1,16 @@
 blueprint:
   name: ERV Room Environment Boost (Humidity & CO2)
   description: >
-    Boosts whole-house ERV ventilation when humidity or CO2 rises in key rooms,
-    then returns to auto. Prefilled for Dining Room, Luke's Room, and Emma's Room:
+    Requests Max when humidity or CO2 rises in key rooms. Below-threshold
+    recovery triggers are included; the request is released only when all
+    monitored readings are back within thresholds. If readings remain high
+    after the duration, Max remains requested until a full recovery. The ERV
+    Fan Mode Arbiter restores the pre-boost mode after the request clears.
+    Prefilled for Dining Room, Luke's Room, and Emma's Room:
       - Dining Room humidity: sensor.home_humidity
       - Luke's Room humidity: sensor.luke_room_sensor_humidity
       - Luke's Room CO2: sensor.luke_co2_value
       - Emma's Room CO2: sensor.emma_co2_value
-    (Emma's room has no humidity sensor in your export, so CO2 is used there.)
   domain: automation
   input:
     dining_humidity_sensor:
@@ -34,11 +37,13 @@ blueprint:
         entity:
           domain: sensor
           device_class: carbon_dioxide
-    erv_fan_mode:
-      name: ERV Fan Mode Selector
+    request_helper:
+      name: Room request helper (input_text)
+      description: Request helper read by the ERV Fan Mode Arbiter
+      default: input_text.erv_fan_request_room
       selector:
         entity:
-          domain: select
+          domain: input_text
     humidity_threshold:
       name: Humidity Boost Threshold (%)
       default: 55
@@ -71,54 +76,140 @@ triggers:
   - trigger: numeric_state
     entity_id: !input dining_humidity_sensor
     above: !input humidity_threshold
-    id: dining_humidity
+    id: dining_humidity_high
   - trigger: numeric_state
     entity_id: !input luke_humidity_sensor
     above: !input humidity_threshold
-    id: luke_humidity
+    id: luke_humidity_high
   - trigger: numeric_state
     entity_id: !input luke_co2_sensor
     above: !input co2_threshold
-    id: luke_co2
+    id: luke_co2_high
   - trigger: numeric_state
     entity_id: !input emma_co2_sensor
     above: !input co2_threshold
-    id: emma_co2
+    id: emma_co2_high
+  - trigger: numeric_state
+    entity_id: !input dining_humidity_sensor
+    below: !input humidity_threshold
+    id: dining_humidity_clear
+  - trigger: numeric_state
+    entity_id: !input luke_humidity_sensor
+    below: !input humidity_threshold
+    id: luke_humidity_clear
+  - trigger: numeric_state
+    entity_id: !input luke_co2_sensor
+    below: !input co2_threshold
+    id: luke_co2_clear
+  - trigger: numeric_state
+    entity_id: !input emma_co2_sensor
+    below: !input co2_threshold
+    id: emma_co2_clear
+  - trigger: homeassistant
+    event: start
+    id: start
 
 conditions: []
 
 actions:
-  - service: select.select_option
-    target:
-      entity_id: !input erv_fan_mode
-    data:
-      option: max
-  - service: notify.notify
-    data:
-      title: ERV Room Boost
-      message: >-
-        Humidity/CO2 elevated in a monitored room - ERV boosting for
-        {{ !input boost_minutes }} minutes.
-  - delay: "00:{{ '%02d' | format(!input boost_minutes) }}:00"
-  # Only return to auto if all rooms are back within thresholds
-  - if:
-      - condition: and
-        conditions:
-          - condition: numeric_state
-            entity_id: !input dining_humidity_sensor
-            below: !input humidity_threshold
-          - condition: numeric_state
-            entity_id: !input luke_humidity_sensor
-            below: !input humidity_threshold
-          - condition: numeric_state
-            entity_id: !input luke_co2_sensor
-            below: !input co2_threshold
-          - condition: numeric_state
-            entity_id: !input emma_co2_sensor
-            below: !input co2_threshold
-    then:
-      - service: select.select_option
-        target:
-          entity_id: !input erv_fan_mode
-        data:
-          option: auto
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: start
+        sequence:
+          - service: input_text.set_value
+            target:
+              entity_id: !input request_helper
+            data:
+              value: "none"
+      - conditions:
+          - condition: or
+            conditions:
+              - condition: trigger
+                id: dining_humidity_high
+              - condition: trigger
+                id: luke_humidity_high
+              - condition: trigger
+                id: luke_co2_high
+              - condition: trigger
+                id: emma_co2_high
+        sequence:
+          - variables:
+              duration_minutes: "{{ !input boost_minutes | int }}"
+              duration_delay: >-
+                {{ '%02d:%02d:00' | format(((duration_minutes | int) / 60) | int, (duration_minutes | int) % 60) }}
+          - service: input_text.set_value
+            target:
+              entity_id: !input request_helper
+            data:
+              value: >-
+                max|Room humidity/CO2 elevated; Dining {{ states('!input dining_humidity_sensor') }}%,
+                Luke {{ states('!input luke_humidity_sensor') }}% / {{ states('!input luke_co2_sensor') }} ppm,
+                Emma {{ states('!input emma_co2_sensor') }} ppm
+          - service: notify.notify
+            data:
+              title: ERV Room Boost
+              message: >-
+                Humidity/CO2 elevated in a monitored room - requested MAX for at least
+                {{ duration_minutes }} minutes through the ERV arbiter.
+          - wait_for_trigger:
+              - trigger: numeric_state
+                entity_id: !input dining_humidity_sensor
+                below: !input humidity_threshold
+              - trigger: numeric_state
+                entity_id: !input luke_humidity_sensor
+                below: !input humidity_threshold
+              - trigger: numeric_state
+                entity_id: !input luke_co2_sensor
+                below: !input co2_threshold
+              - trigger: numeric_state
+                entity_id: !input emma_co2_sensor
+                below: !input co2_threshold
+            timeout: "{{ duration_delay }}"
+            continue_on_timeout: true
+          - wait_template:
+              value_template: >-
+                {% set hum = !input humidity_threshold | float %}
+                {% set co2 = !input co2_threshold | float %}
+                {{ (states('!input dining_humidity_sensor') | float(hum)) < hum
+                   and (states('!input luke_humidity_sensor') | float(hum)) < hum
+                   and (states('!input luke_co2_sensor') | float(co2)) < co2
+                   and (states('!input emma_co2_sensor') | float(co2)) < co2 }}
+          - service: input_text.set_value
+            target:
+              entity_id: !input request_helper
+            data:
+              value: "none"
+      - conditions:
+          - condition: or
+            conditions:
+              - condition: trigger
+                id: dining_humidity_clear
+              - condition: trigger
+                id: luke_humidity_clear
+              - condition: trigger
+                id: luke_co2_clear
+              - condition: trigger
+                id: emma_co2_clear
+          - condition: and
+            conditions:
+              - condition: numeric_state
+                entity_id: !input dining_humidity_sensor
+                below: !input humidity_threshold
+              - condition: numeric_state
+                entity_id: !input luke_humidity_sensor
+                below: !input humidity_threshold
+              - condition: numeric_state
+                entity_id: !input luke_co2_sensor
+                below: !input co2_threshold
+              - condition: numeric_state
+                entity_id: !input emma_co2_sensor
+                below: !input co2_threshold
+        sequence:
+          - service: input_text.set_value
+            target:
+              entity_id: !input request_helper
+            data:
+              value: "none"
+
+mode: single

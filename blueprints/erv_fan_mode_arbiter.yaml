@@ -1,0 +1,214 @@
+blueprint:
+  name: ERV Fan Mode Arbiter
+  description: >
+    Centralizes fan-mode requests from the ERV CO2, weather, occupancy, room,
+    and air-quality automations. Turbo wins over Max; Max wins over baseline
+    Auto/Min requests. Occupancy wins over other baseline requests. The mode
+    from before the first active boost is restored when no boost remains.
+    Request helpers use the format MODE|optional reason, where MODE is none,
+    auto, min, max, or turbo. Manual/card changes remain until the next request
+    event; the next event reapplies the highest-priority request.
+  domain: automation
+  input:
+    erv_fan_mode:
+      name: ERV Fan Mode Selector
+      description: Direct ESPHome fan mode select, for example select.furnace_room_house_erv_fan_mode
+      default: select.furnace_room_house_erv_fan_mode
+      selector:
+        entity:
+          domain: select
+    co2_request:
+      name: CO2 request helper
+      default: input_text.erv_fan_request_co2
+      selector:
+        entity:
+          domain: input_text
+    weather_request:
+      name: Weather request helper
+      default: input_text.erv_fan_request_weather
+      selector:
+        entity:
+          domain: input_text
+    occupancy_request:
+      name: Occupancy request helper
+      default: input_text.erv_fan_request_occupancy
+      selector:
+        entity:
+          domain: input_text
+    room_request:
+      name: Room request helper
+      default: input_text.erv_fan_request_room
+      selector:
+        entity:
+          domain: input_text
+    air_quality_request:
+      name: Air-quality request helper
+      default: input_text.erv_fan_request_air_quality
+      selector:
+        entity:
+          domain: input_text
+    previous_mode_helper:
+      name: Previous Mode helper
+      description: Empty when no boost is active; otherwise stores the pre-boost fan mode
+      default: input_text.erv_fan_previous_mode
+      selector:
+        entity:
+          domain: input_text
+    reason_helper:
+      name: Fan Reason helper
+      description: input_text helper read by the ERV dashboard card
+      default: input_text.erv_fan_reason
+      selector:
+        entity:
+          domain: input_text
+
+triggers:
+  - trigger: state
+    entity_id: !input co2_request
+    id: co2_request
+  - trigger: state
+    entity_id: !input weather_request
+    id: weather_request
+  - trigger: state
+    entity_id: !input occupancy_request
+    id: occupancy_request
+  - trigger: state
+    entity_id: !input room_request
+    id: room_request
+  - trigger: state
+    entity_id: !input air_quality_request
+    id: air_quality_request
+  - trigger: homeassistant
+    event: start
+    id: start
+
+conditions: []
+
+actions:
+  - variables:
+      co2_raw: "{{ states('!input co2_request') | trim }}"
+      weather_raw: "{{ states('!input weather_request') | trim }}"
+      occupancy_raw: "{{ states('!input occupancy_request') | trim }}"
+      room_raw: "{{ states('!input room_request') | trim }}"
+      air_raw: "{{ states('!input air_quality_request') | trim }}"
+      co2_mode: "{{ co2_raw.split('|')[0] | trim if co2_raw else 'none' }}"
+      weather_mode: "{{ weather_raw.split('|')[0] | trim if weather_raw else 'none' }}"
+      occupancy_mode: "{{ occupancy_raw.split('|')[0] | trim if occupancy_raw else 'none' }}"
+      room_mode: "{{ room_raw.split('|')[0] | trim if room_raw else 'none' }}"
+      air_mode: "{{ air_raw.split('|')[0] | trim if air_raw else 'none' }}"
+      previous_raw: "{{ states('!input previous_mode_helper') | trim }}"
+      previous_saved: "{{ '' if previous_raw in ['', 'unknown', 'unavailable', 'none'] else previous_raw }}"
+      current_mode: "{{ states('!input erv_fan_mode') | trim }}"
+      previous_to_save: "{{ current_mode if current_mode not in ['', 'unknown', 'unavailable', 'max', 'turbo'] else 'auto' }}"
+      boost_mode: >-
+        {% set ns = namespace(mode='none', priority=0) %}
+        {% for mode in [co2_mode, weather_mode, room_mode, air_mode] %}
+          {% set priority = 4 if mode == 'turbo' else (3 if mode == 'max' else 0) %}
+          {% if priority > ns.priority %}
+            {% set ns.priority = priority %}
+            {% set ns.mode = mode %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.mode | trim }}
+      baseline_mode: >-
+        {% set ns = namespace(mode='none', priority=0) %}
+        {% if occupancy_mode in ['auto', 'min'] %}
+          {% set ns.mode = occupancy_mode %}
+          {% set ns.priority = 2 %}
+        {% endif %}
+        {% for mode in [co2_mode, air_mode] %}
+          {% if mode == 'auto' and ns.priority < 1 %}
+            {% set ns.mode = 'auto' %}
+            {% set ns.priority = 1 %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.mode | trim }}
+      reason_parts: >-
+        {% set parts = [] %}
+        {% for item in [
+          {'label': 'CO2', 'raw': co2_raw},
+          {'label': 'Weather', 'raw': weather_raw},
+          {'label': 'Occupancy', 'raw': occupancy_raw},
+          {'label': 'Room', 'raw': room_raw},
+          {'label': 'Air quality', 'raw': air_raw}
+        ] %}
+          {% if '|' in item.raw %}
+            {% set reason = item.raw.split('|', 1)[1] | trim %}
+            {% if reason %}
+              {% set parts = parts + [item.label ~ ': ' ~ reason] %}
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+        {{ parts | join('; ') | trim }}
+
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ boost_mode != 'none' }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ previous_saved == '' }}"
+            then:
+              - service: input_text.set_value
+                target:
+                  entity_id: !input previous_mode_helper
+                data:
+                  value: "{{ previous_to_save }}"
+          - service: select.select_option
+            target:
+              entity_id: !input erv_fan_mode
+            data:
+              option: "{{ boost_mode }}"
+          - service: input_text.set_value
+            target:
+              entity_id: !input reason_helper
+            data:
+              value: >-
+                {{ ((reason_parts ~ '; ' if reason_parts else '') ~ 'ERV boost: ' ~ boost_mode) | truncate(240, true, '') }}
+      - conditions:
+          - condition: template
+            value_template: "{{ previous_saved != '' }}"
+        sequence:
+          - variables:
+              restore_mode: "{{ previous_saved }}"
+          - service: select.select_option
+            target:
+              entity_id: !input erv_fan_mode
+            data:
+              option: "{{ restore_mode }}"
+          - service: input_text.set_value
+            target:
+              entity_id: !input previous_mode_helper
+            data:
+              value: ""
+          - service: input_text.set_value
+            target:
+              entity_id: !input reason_helper
+            data:
+              value: >-
+                {{ ((reason_parts ~ '; ' if reason_parts else '') ~ 'Restored ERV mode: ' ~ restore_mode) | truncate(240, true, '') }}
+      - conditions:
+          - condition: template
+            value_template: "{{ baseline_mode != 'none' }}"
+        sequence:
+          - service: select.select_option
+            target:
+              entity_id: !input erv_fan_mode
+            data:
+              option: "{{ baseline_mode }}"
+          - service: input_text.set_value
+            target:
+              entity_id: !input reason_helper
+            data:
+              value: >-
+                {{ ((reason_parts ~ '; ' if reason_parts else '') ~ 'ERV baseline: ' ~ baseline_mode) | truncate(240, true, '') }}
+    default:
+      - service: input_text.set_value
+        target:
+          entity_id: !input reason_helper
+        data:
+          value: >-
+            {{ ((reason_parts ~ '; ' if reason_parts else '') ~ 'No active ERV automation request') | truncate(240, true, '') }}
+
+mode: restart

@@ -1,15 +1,12 @@
 blueprint:
   name: ERV Air Quality Control (CO2, TVOC, Humidity, PM2.5)
   description: >
-    Controls the ERV fan level from all your air quality sensors, grouped by type.
-    Each type uses workplace-health style thresholds; the highest severity across
-    all types wins: normal -> Auto, warning -> Max, critical -> Turbo.
-    The reason for the current fan level is written to an input_text helper so the
-    ERV dashboard card can show why the fan is running (e.g. which room's TVOC or
-    CO2 sensor is driving it).
-
-    Before using: create an input_text helper named "ERV Fan Reason" with entity ID
-    input_text.erv_fan_reason (or choose another input_text in the reason input).
+    Publishes an air-quality request to the ERV Fan Mode Arbiter from all selected
+    sensors, grouped by type. Each type uses workplace-health style thresholds;
+    the highest severity across valid readings wins: normal -> Auto, warning ->
+    Max, critical -> Turbo. Unavailable or non-numeric readings are excluded and
+    reported instead of being treated as zero. If no numeric readings exist, the
+    blueprint publishes no fan request and explains why in the Fan Reason helper.
 
     Threshold guidance (adjust to your sensors and units):
       CO2 (ppm):     <1000 good, 1000-2000 warning, >2000 critical
@@ -49,15 +46,10 @@ blueprint:
           domain: sensor
           device_class: pm25
           multiple: true
-    erv_fan_mode:
-      name: ERV Fan Mode Selector
-      selector:
-        entity:
-          domain: select
-    reason_helper:
-      name: Fan Reason helper (input_text)
-      description: input_text helper that the dashboard card reads to show the fan reason
-      default: input_text.erv_fan_reason
+    request_helper:
+      name: Air-quality request helper (input_text)
+      description: Request helper read by the ERV Fan Mode Arbiter
+      default: input_text.erv_fan_request_air_quality
       selector:
         entity:
           domain: input_text
@@ -115,6 +107,9 @@ triggers:
   - trigger: state
     entity_id: !input pm25_sensors
     id: pm25
+  - trigger: homeassistant
+    event: start
+    id: start
 
 conditions: []
 
@@ -133,71 +128,119 @@ actions:
       pm_low: !input pm25_low_threshold
       pm_high: !input pm25_high_threshold
 
-      co2_worst: >-
-        {% set ns = namespace(max=-1, worst='') %}
+      co2_scan: >-
+        {% set ns = namespace(max=-1, worst='', invalid=0) %}
         {% for e in co2_list %}
-          {% set v = states(e) | float(0) %}
-          {% if v > ns.max %}{% set ns.max = v %}{% set ns.worst = e %}{% endif %}
+          {% set v = states(e) | float(-1) %}
+          {% if v < 0 %}
+            {% set ns.invalid = ns.invalid + 1 %}
+          {% elif v > ns.max %}
+            {% set ns.max = v %}
+            {% set ns.worst = e %}
+          {% endif %}
         {% endfor %}
-        {{ ns.worst | trim }}
+        {{ ns.worst }}|{{ ns.invalid }}
+      co2_worst: "{{ co2_scan.split('|')[0] | trim }}"
+      co2_invalid: "{{ co2_scan.split('|')[1] | trim | int }}"
       co2_max: "{{ states(co2_worst) | float(0) if co2_worst else 0 }}"
-      tvoc_worst: >-
-        {% set ns = namespace(max=-1, worst='') %}
+
+      tvoc_scan: >-
+        {% set ns = namespace(max=-1, worst='', invalid=0) %}
         {% for e in tvoc_list %}
-          {% set v = states(e) | float(0) %}
-          {% if v > ns.max %}{% set ns.max = v %}{% set ns.worst = e %}{% endif %}
+          {% set v = states(e) | float(-1) %}
+          {% if v < 0 %}
+            {% set ns.invalid = ns.invalid + 1 %}
+          {% elif v > ns.max %}
+            {% set ns.max = v %}
+            {% set ns.worst = e %}
+          {% endif %}
         {% endfor %}
-        {{ ns.worst | trim }}
+        {{ ns.worst }}|{{ ns.invalid }}
+      tvoc_worst: "{{ tvoc_scan.split('|')[0] | trim }}"
+      tvoc_invalid: "{{ tvoc_scan.split('|')[1] | trim | int }}"
       tvoc_max: "{{ states(tvoc_worst) | float(0) if tvoc_worst else 0 }}"
-      hum_worst: >-
-        {% set ns = namespace(max=-1, worst='') %}
+
+      hum_scan: >-
+        {% set ns = namespace(max=-1, worst='', invalid=0) %}
         {% for e in hum_list %}
-          {% set v = states(e) | float(0) %}
-          {% if v > ns.max %}{% set ns.max = v %}{% set ns.worst = e %}{% endif %}
+          {% set v = states(e) | float(-1) %}
+          {% if v < 0 %}
+            {% set ns.invalid = ns.invalid + 1 %}
+          {% elif v > ns.max %}
+            {% set ns.max = v %}
+            {% set ns.worst = e %}
+          {% endif %}
         {% endfor %}
-        {{ ns.worst | trim }}
+        {{ ns.worst }}|{{ ns.invalid }}
+      hum_worst: "{{ hum_scan.split('|')[0] | trim }}"
+      hum_invalid: "{{ hum_scan.split('|')[1] | trim | int }}"
       hum_max: "{{ states(hum_worst) | float(0) if hum_worst else 0 }}"
-      pm_worst: >-
-        {% set ns = namespace(max=-1, worst='') %}
+
+      pm_scan: >-
+        {% set ns = namespace(max=-1, worst='', invalid=0) %}
         {% for e in pm_list %}
-          {% set v = states(e) | float(0) %}
-          {% if v > ns.max %}{% set ns.max = v %}{% set ns.worst = e %}{% endif %}
+          {% set v = states(e) | float(-1) %}
+          {% if v < 0 %}
+            {% set ns.invalid = ns.invalid + 1 %}
+          {% elif v > ns.max %}
+            {% set ns.max = v %}
+            {% set ns.worst = e %}
+          {% endif %}
         {% endfor %}
-        {{ ns.worst | trim }}
+        {{ ns.worst }}|{{ ns.invalid }}
+      pm_worst: "{{ pm_scan.split('|')[0] | trim }}"
+      pm_invalid: "{{ pm_scan.split('|')[1] | trim | int }}"
       pm_max: "{{ states(pm_worst) | float(0) if pm_worst else 0 }}"
 
-      co2_sev: "{{ 2 if (co2_max | float) >= (co2_high | float) else (1 if (co2_max | float) >= (co2_low | float) else 0) }}"
-      tvoc_sev: "{{ 2 if (tvoc_max | float) >= (tvoc_high | float) else (1 if (tvoc_max | float) >= (tvoc_low | float) else 0) }}"
-      hum_sev: "{{ 2 if (hum_max | float) >= (hum_high | float) else (1 if (hum_max | float) >= (hum_low | float) else 0) }}"
-      pm_sev: "{{ 2 if (pm_max | float) >= (pm_high | float) else (1 if (pm_max | float) >= (pm_low | float) else 0) }}"
+      co2_sev: >-
+        {{ 0 if not co2_worst else (2 if (co2_max | float) >= (co2_high | float)
+           else (1 if (co2_max | float) >= (co2_low | float) else 0)) }}
+      tvoc_sev: >-
+        {{ 0 if not tvoc_worst else (2 if (tvoc_max | float) >= (tvoc_high | float)
+           else (1 if (tvoc_max | float) >= (tvoc_low | float) else 0)) }}
+      hum_sev: >-
+        {{ 0 if not hum_worst else (2 if (hum_max | float) >= (hum_high | float)
+           else (1 if (hum_max | float) >= (hum_low | float) else 0)) }}
+      pm_sev: >-
+        {{ 0 if not pm_worst else (2 if (pm_max | float) >= (pm_high | float)
+           else (1 if (pm_max | float) >= (pm_low | float) else 0)) }}
 
+      any_valid: "{{ 1 if (co2_worst or tvoc_worst or hum_worst or pm_worst) else 0 }}"
+      invalid_total: "{{ (co2_invalid | int) + (tvoc_invalid | int) + (hum_invalid | int) + (pm_invalid | int) }}"
       severity: "{{ [co2_sev | int, tvoc_sev | int, hum_sev | int, pm_sev | int] | max }}"
-      fan_option: "{{ 'turbo' if (severity | int) == 2 else ('max' if (severity | int) == 1 else 'auto') }}"
+      fan_option: "{{ 'none' if (any_valid | int) == 0 else ('turbo' if (severity | int) == 2 else ('max' if (severity | int) == 1 else 'auto')) }}"
 
       reason_text: >-
         {% set parts = [] %}
-        {% if (severity | int) > 0 %}
-          {% if (co2_sev | int) == (severity | int) %}{% set parts = parts + ['High CO2: ' ~ states.attr(co2_worst, 'friendly_name') ~ ' at ' ~ co2_max ~ ' ppm'] %}{% endif %}
-          {% if (tvoc_sev | int) == (severity | int) %}{% set parts = parts + ['High TVOC: ' ~ states.attr(tvoc_worst, 'friendly_name') ~ ' at ' ~ tvoc_max ~ ' ' ~ (states.attr(tvoc_worst, 'unit_of_measurement') or 'ppb')] %}{% endif %}
-          {% if (hum_sev | int) == (severity | int) %}{% set parts = parts + ['High humidity: ' ~ states.attr(hum_worst, 'friendly_name') ~ ' at ' ~ hum_max ~ '%'] %}{% endif %}
-          {% if (pm_sev | int) == (severity | int) %}{% set parts = parts + ['High PM2.5: ' ~ states.attr(pm_worst, 'friendly_name') ~ ' at ' ~ pm_max ~ ' µg/m³'] %}{% endif %}
-        {% endif %}
-        {% if (severity | int) > 0 %}
-          {{ 'Air quality driving fan speed: ' ~ (parts | join('; ')) ~ ' — ERV set to ' ~ fan_option }}
+        {% if (any_valid | int) == 0 %}
+          {{ 'Air quality sensors unavailable or non-numeric; no fan request' }}
         {% else %}
-          {{ 'Air quality normal — ERV in Auto' }}
+          {% if (severity | int) > 0 %}
+            {% if (co2_sev | int) == (severity | int) and co2_worst %}
+              {% set parts = parts + ['High CO2: ' ~ (states.attr(co2_worst, 'friendly_name') or co2_worst) ~ ' at ' ~ co2_max ~ ' ppm'] %}
+            {% endif %}
+            {% if (tvoc_sev | int) == (severity | int) and tvoc_worst %}
+              {% set parts = parts + ['High TVOC: ' ~ (states.attr(tvoc_worst, 'friendly_name') or tvoc_worst) ~ ' at ' ~ tvoc_max ~ ' ' ~ (states.attr(tvoc_worst, 'unit_of_measurement') or 'ppb')] %}
+            {% endif %}
+            {% if (hum_sev | int) == (severity | int) and hum_worst %}
+              {% set parts = parts + ['High humidity: ' ~ (states.attr(hum_worst, 'friendly_name') or hum_worst) ~ ' at ' ~ hum_max ~ '%'] %}
+            {% endif %}
+            {% if (pm_sev | int) == (severity | int) and pm_worst %}
+              {% set parts = parts + ['High PM2.5: ' ~ (states.attr(pm_worst, 'friendly_name') or pm_worst) ~ ' at ' ~ pm_max ~ ' µg/m³'] %}
+            {% endif %}
+            {{ 'Air quality driving fan speed: ' ~ (parts | join('; ')) ~ ' — ERV set to ' ~ fan_option }}
+          {% else %}
+            {{ 'Air quality normal — ERV baseline Auto' }}
+          {% endif %}
+          {% if (invalid_total | int) > 0 %}
+            {{ ' Unavailable/non-numeric readings excluded: ' ~ invalid_total ~ ' sensor(s).' }}
+          {% endif %}
         {% endif %}
-
-  - service: select.select_option
-    target:
-      entity_id: !input erv_fan_mode
-    data:
-      option: "{{ fan_option }}"
 
   - service: input_text.set_value
     target:
-      entity_id: !input reason_helper
+      entity_id: !input request_helper
     data:
-      value: "{{ reason_text }}"
+      value: "{{ (fan_option ~ '|' ~ reason_text) | replace('\\n', ' ') | replace('\\r', ' ') | truncate(255, true, '') }}"
 
-mode: single
+mode: restart
