@@ -1,56 +1,70 @@
 # Prefilled ERV Automations
 # Paste into Home Assistant: Developer Tools > YAML > Automations
-# (or Settings > Automations & Scenes > Add Automation, then paste each)
-#
-# NOTE: ERV entity IDs below assume ESPHome generated them from the names in
-# house-erv.yaml (e.g. "Fan Mode" -> select.fan_mode). Verify in Developer Tools
-# > States and adjust if your IDs differ.
+# Create the input_text helpers listed in README.md before enabling these automations.
+# The arbiter owns select.furnace_room_house_erv_fan_mode; source automations publish requests.
 
 - id: erv_co2_boost
   alias: ERV CO2 Boost (Whole Home)
-  description: Boost ERV to max when whole-home average CO2 is high, back to auto when low.
+  description: Publish a CO2 request to the ERV Fan Mode Arbiter.
   triggers:
-    - trigger: numeric_state
+    - trigger: state
       entity_id: sensor.average_co2_home
-      above: 1000
-      id: high
-    - trigger: numeric_state
-      entity_id: sensor.average_co2_home
-      below: 800
-      id: low
+      id: co2
+    - trigger: homeassistant
+      event: start
+      id: start
   actions:
+    - variables:
+        co2_value: "{{ states('sensor.average_co2_home') | float(-1) }}"
+        previous_request: "{{ states('input_text.erv_fan_request_co2') | trim }}"
     - choose:
         - conditions:
-            - condition: trigger
-              id: high
+            - condition: template
+              value_template: "{{ (co2_value | float) >= 0 and (co2_value | float) > (1000 | float) }}"
           sequence:
-            - service: select.select_option
+            - service: input_text.set_value
               target:
-                entity_id: select.fan_mode
+                entity_id: input_text.erv_fan_request_co2
               data:
-                option: max
-            - service: notify.notify
-              data:
-                title: ERV CO2 Boost
-                message: >-
-                  CO2 is {{ states('sensor.average_co2_home') }} ppm - ERV set to MAX.
+                value: "max|CO2 {{ co2_value }} ppm is above {{ 1000 }} ppm"
+            - if:
+                - condition: template
+                  value_template: "{{ not previous_request.startswith('max|') }}"
+              then:
+                - service: notify.notify
+                  data:
+                    title: ERV CO2 Boost
+                    message: >-
+                      CO2 is {{ states('sensor.average_co2_home') }} ppm - requested MAX through the ERV arbiter.
         - conditions:
-            - condition: trigger
-              id: low
-            - condition: state
-              entity_id: select.fan_mode
-              state: max
+            - condition: template
+              value_template: "{{ (co2_value | float) >= 0 and (co2_value | float) < (800 | float) }}"
           sequence:
-            - service: select.select_option
+            - service: input_text.set_value
               target:
-                entity_id: select.fan_mode
+                entity_id: input_text.erv_fan_request_co2
               data:
-                option: auto
-  mode: single
+                value: "auto|CO2 {{ co2_value }} ppm is below {{ 800 }} ppm"
+        - conditions:
+            - condition: template
+              value_template: "{{ (co2_value | float) < 0 }}"
+          sequence:
+            - service: input_text.set_value
+              target:
+                entity_id: input_text.erv_fan_request_co2
+              data:
+                value: "none|CO2 sensor is unavailable or non-numeric"
+      default:
+        - service: input_text.set_value
+          target:
+            entity_id: input_text.erv_fan_request_co2
+          data:
+            value: "none"
+  mode: restart
 
 - id: erv_weather_precondition
   alias: ERV Weather Pre-Conditioning Boost
-  description: Boost ERV when outdoor temp is extreme (sensor.home_weather_temp is in °F).
+  description: Request a temporary Max boost for extreme outdoor temperatures.
   triggers:
     - trigger: numeric_state
       entity_id: sensor.home_weather_temp
@@ -60,126 +74,389 @@
       entity_id: sensor.home_weather_temp
       above: 95
       id: hot
+    - trigger: homeassistant
+      event: start
+      id: start
   actions:
-    - service: select.select_option
-      target:
-        entity_id: select.fan_mode
-      data:
-        option: max
-    - service: notify.notify
-      data:
-        title: ERV Weather Boost
-        message: >-
-          Outdoor temp {{ states('sensor.home_weather_temp') }}°F - ERV boosting 30 min.
-    - delay: "00:30:00"
-    - service: select.select_option
-      target:
-        entity_id: select.fan_mode
-      data:
-        option: auto
-  mode: single
+    - choose:
+        - conditions:
+            - condition: trigger
+              id: start
+          sequence:
+            - service: input_text.set_value
+              target:
+                entity_id: input_text.erv_fan_request_weather
+              data:
+                value: "none"
+        - conditions:
+            - condition: or
+              conditions:
+                - condition: trigger
+                  id: cold
+                - condition: trigger
+                  id: hot
+          sequence:
+            - variables:
+                duration_minutes: "{{ 30 | int }}"
+                duration_delay: >-
+                  {{ '%02d:%02d:00' | format(((duration_minutes | int) / 60) | int, (duration_minutes | int) % 60) }}
+            - service: input_text.set_value
+              target:
+                entity_id: input_text.erv_fan_request_weather
+              data:
+                value: >-
+                  max|Outdoor {{ states('sensor.home_weather_temp') }}°F; boosting for
+                  {{ duration_minutes }} minutes
+            - service: notify.notify
+              data:
+                title: ERV Weather Boost
+                message: >-
+                  Outdoor temperature extreme ({{ states('sensor.home_weather_temp') }}).
+                  Requested MAX for {{ duration_minutes }} minutes through the ERV arbiter.
+            - delay: "{{ duration_delay }}"
+            - service: input_text.set_value
+              target:
+                entity_id: input_text.erv_fan_request_weather
+              data:
+                value: "none"
+  mode: restart
 
 - id: erv_occupancy_schedule
   alias: ERV Occupancy-Based Scheduling
-  description: Auto when anyone home, Min when everyone away.
+  description: Publish Auto when anyone is home and Min when everyone is away.
   triggers:
     - trigger: state
-      entity_id:
-        - person.matt
-        - person.andie
-        - person.emma
-        - person.luke
+      entity_id: person.matt
+      id: person1
+    - trigger: state
+      entity_id: person.andie
+      id: person2
+    - trigger: state
+      entity_id: person.emma
+      id: person3
+    - trigger: state
+      entity_id: person.luke
+      id: person4
+    - trigger: homeassistant
+      event: start
+      id: start
   actions:
     - if:
-        - condition: or
-          conditions:
-            - condition: state
-              entity_id: person.matt
-              state: home
-            - condition: state
-              entity_id: person.andie
-              state: home
-            - condition: state
-              entity_id: person.emma
-              state: home
-            - condition: state
-              entity_id: person.luke
-              state: home
+        - condition: template
+          value_template: >-
+            {{ states('person.matt') == 'home' or states('person.andie') == 'home'
+               or states('person.emma') == 'home' or states('person.luke') == 'home' }}
       then:
-        - service: select.select_option
+        - service: input_text.set_value
           target:
-            entity_id: select.fan_mode
+            entity_id: input_text.erv_fan_request_occupancy
           data:
-            option: auto
+            value: "auto|Occupancy: someone is home"
       else:
-        - service: select.select_option
+        - service: input_text.set_value
           target:
-            entity_id: select.fan_mode
+            entity_id: input_text.erv_fan_request_occupancy
           data:
-            option: min
-        - service: notify.notify
-          data:
-            title: ERV Away Mode
-            message: Everyone is away - ERV set to MIN ventilation.
-  mode: single
+            value: "min|Occupancy: everyone is away"
+        - if:
+            - condition: not
+              conditions:
+                - condition: trigger
+                  id: start
+          then:
+            - service: notify.notify
+              data:
+                title: ERV Away Mode
+                message: Everyone is away - requested MIN ventilation through the ERV arbiter.
+  mode: restart
 
 - id: erv_room_environment_boost
   alias: ERV Room Environment Boost (Dining Room, Luke, Emma)
-  description: >
-    Boost ERV when humidity is high in Dining Room or Luke's Room, or CO2 is
-    high in Luke's or Emma's Room. Returns to auto when all rooms are back
-    within thresholds.
+  description: Request Max for elevated room humidity/CO2 and release only after a full recovery.
   triggers:
     - trigger: numeric_state
       entity_id: sensor.home_humidity
       above: 55
-      id: dining_humidity
+      id: dining_humidity_high
     - trigger: numeric_state
       entity_id: sensor.luke_room_sensor_humidity
       above: 55
-      id: luke_humidity
+      id: luke_humidity_high
     - trigger: numeric_state
       entity_id: sensor.luke_co2_value
       above: 1000
-      id: luke_co2
+      id: luke_co2_high
     - trigger: numeric_state
       entity_id: sensor.emma_co2_value
       above: 1000
-      id: emma_co2
+      id: emma_co2_high
+    - trigger: numeric_state
+      entity_id: sensor.home_humidity
+      below: 55
+      id: dining_humidity_clear
+    - trigger: numeric_state
+      entity_id: sensor.luke_room_sensor_humidity
+      below: 55
+      id: luke_humidity_clear
+    - trigger: numeric_state
+      entity_id: sensor.luke_co2_value
+      below: 1000
+      id: luke_co2_clear
+    - trigger: numeric_state
+      entity_id: sensor.emma_co2_value
+      below: 1000
+      id: emma_co2_clear
+    - trigger: homeassistant
+      event: start
+      id: start
   actions:
-    - service: select.select_option
-      target:
-        entity_id: select.fan_mode
-      data:
-        option: max
-    - service: notify.notify
-      data:
-        title: ERV Room Boost
-        message: >-
-          Humidity/CO2 elevated in a monitored room - ERV boosting 20 min.
-          Dining RH={{ states('sensor.home_humidity') }}%,
-          Luke RH={{ states('sensor.luke_room_sensor_humidity') }}% CO2={{ states('sensor.luke_co2_value') }} ppm,
-          Emma CO2={{ states('sensor.emma_co2_value') }} ppm.
-    - delay: "00:20:00"
-    - if:
-        - condition: and
-          conditions:
-            - condition: numeric_state
-              entity_id: sensor.home_humidity
-              below: 55
-            - condition: numeric_state
-              entity_id: sensor.luke_room_sensor_humidity
-              below: 55
-            - condition: numeric_state
-              entity_id: sensor.luke_co2_value
-              below: 1000
-            - condition: numeric_state
-              entity_id: sensor.emma_co2_value
-              below: 1000
-      then:
-        - service: select.select_option
-          target:
-            entity_id: select.fan_mode
-          data:
-            option: auto
+    - choose:
+        - conditions:
+            - condition: trigger
+              id: start
+          sequence:
+            - service: input_text.set_value
+              target:
+                entity_id: input_text.erv_fan_request_room
+              data:
+                value: "none"
+        - conditions:
+            - condition: or
+              conditions:
+                - condition: trigger
+                  id: dining_humidity_high
+                - condition: trigger
+                  id: luke_humidity_high
+                - condition: trigger
+                  id: luke_co2_high
+                - condition: trigger
+                  id: emma_co2_high
+          sequence:
+            - variables:
+                duration_minutes: "{{ 20 | int }}"
+                duration_delay: >-
+                  {{ '%02d:%02d:00' | format(((duration_minutes | int) / 60) | int, (duration_minutes | int) % 60) }}
+            - service: input_text.set_value
+              target:
+                entity_id: input_text.erv_fan_request_room
+              data:
+                value: >-
+                  max|Room humidity/CO2 elevated; Dining {{ states('sensor.home_humidity') }}%,
+                  Luke {{ states('sensor.luke_room_sensor_humidity') }}% / {{ states('sensor.luke_co2_value') }} ppm,
+                  Emma {{ states('sensor.emma_co2_value') }} ppm
+            - service: notify.notify
+              data:
+                title: ERV Room Boost
+                message: >-
+                  Humidity/CO2 elevated in a monitored room - requested MAX for at least
+                  {{ duration_minutes }} minutes through the ERV arbiter.
+            - wait_for_trigger:
+                - trigger: numeric_state
+                  entity_id: sensor.home_humidity
+                  below: 55
+                - trigger: numeric_state
+                  entity_id: sensor.luke_room_sensor_humidity
+                  below: 55
+                - trigger: numeric_state
+                  entity_id: sensor.luke_co2_value
+                  below: 1000
+                - trigger: numeric_state
+                  entity_id: sensor.emma_co2_value
+                  below: 1000
+              timeout: "{{ duration_delay }}"
+              continue_on_timeout: true
+            - wait_template:
+                value_template: >-
+                  {% set hum = 55 | float %}
+                  {% set co2 = 1000 | float %}
+                  {{ (states('sensor.home_humidity') | float(hum)) < hum
+                     and (states('sensor.luke_room_sensor_humidity') | float(hum)) < hum
+                     and (states('sensor.luke_co2_value') | float(co2)) < co2
+                     and (states('sensor.emma_co2_value') | float(co2)) < co2 }}
+            - service: input_text.set_value
+              target:
+                entity_id: input_text.erv_fan_request_room
+              data:
+                value: "none"
+        - conditions:
+            - condition: or
+              conditions:
+                - condition: trigger
+                  id: dining_humidity_clear
+                - condition: trigger
+                  id: luke_humidity_clear
+                - condition: trigger
+                  id: luke_co2_clear
+                - condition: trigger
+                  id: emma_co2_clear
+            - condition: and
+              conditions:
+                - condition: numeric_state
+                  entity_id: sensor.home_humidity
+                  below: 55
+                - condition: numeric_state
+                  entity_id: sensor.luke_room_sensor_humidity
+                  below: 55
+                - condition: numeric_state
+                  entity_id: sensor.luke_co2_value
+                  below: 1000
+                - condition: numeric_state
+                  entity_id: sensor.emma_co2_value
+                  below: 1000
+          sequence:
+            - service: input_text.set_value
+              target:
+                entity_id: input_text.erv_fan_request_room
+              data:
+                value: "none"
   mode: single
+
+- id: erv_fan_mode_arbiter
+  alias: ERV Fan Mode Arbiter
+  description: Apply the highest-priority request from all ERV automation sources.
+  triggers:
+    - trigger: state
+      entity_id: input_text.erv_fan_request_co2
+      id: co2_request
+    - trigger: state
+      entity_id: input_text.erv_fan_request_weather
+      id: weather_request
+    - trigger: state
+      entity_id: input_text.erv_fan_request_occupancy
+      id: occupancy_request
+    - trigger: state
+      entity_id: input_text.erv_fan_request_room
+      id: room_request
+    - trigger: state
+      entity_id: input_text.erv_fan_request_air_quality
+      id: air_quality_request
+    - trigger: homeassistant
+      event: start
+      id: start
+  actions:
+    - variables:
+        co2_raw: "{{ states('input_text.erv_fan_request_co2') | trim }}"
+        weather_raw: "{{ states('input_text.erv_fan_request_weather') | trim }}"
+        occupancy_raw: "{{ states('input_text.erv_fan_request_occupancy') | trim }}"
+        room_raw: "{{ states('input_text.erv_fan_request_room') | trim }}"
+        air_raw: "{{ states('input_text.erv_fan_request_air_quality') | trim }}"
+        co2_mode: "{{ co2_raw.split('|')[0] | trim if co2_raw else 'none' }}"
+        weather_mode: "{{ weather_raw.split('|')[0] | trim if weather_raw else 'none' }}"
+        occupancy_mode: "{{ occupancy_raw.split('|')[0] | trim if occupancy_raw else 'none' }}"
+        room_mode: "{{ room_raw.split('|')[0] | trim if room_raw else 'none' }}"
+        air_mode: "{{ air_raw.split('|')[0] | trim if air_raw else 'none' }}"
+        previous_raw: "{{ states('input_text.erv_fan_previous_mode') | trim }}"
+        previous_saved: "{{ '' if previous_raw in ['', 'unknown', 'unavailable', 'none'] else previous_raw }}"
+        current_mode: "{{ states('select.furnace_room_house_erv_fan_mode') | trim }}"
+        previous_to_save: "{{ current_mode if current_mode not in ['', 'unknown', 'unavailable', 'max', 'turbo'] else 'auto' }}"
+        boost_mode: >-
+          {% set ns = namespace(mode='none', priority=0) %}
+          {% for mode in [co2_mode, weather_mode, room_mode, air_mode] %}
+            {% set priority = 4 if mode == 'turbo' else (3 if mode == 'max' else 0) %}
+            {% if priority > ns.priority %}
+              {% set ns.priority = priority %}
+              {% set ns.mode = mode %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.mode | trim }}
+        baseline_mode: >-
+          {% set ns = namespace(mode='none', priority=0) %}
+          {% if occupancy_mode in ['auto', 'min'] %}
+            {% set ns.mode = occupancy_mode %}
+            {% set ns.priority = 2 %}
+          {% endif %}
+          {% for mode in [co2_mode, air_mode] %}
+            {% if mode == 'auto' and ns.priority < 1 %}
+              {% set ns.mode = 'auto' %}
+              {% set ns.priority = 1 %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.mode | trim }}
+        reason_parts: >-
+          {% set parts = [] %}
+          {% for item in [
+            {'label': 'CO2', 'raw': co2_raw},
+            {'label': 'Weather', 'raw': weather_raw},
+            {'label': 'Occupancy', 'raw': occupancy_raw},
+            {'label': 'Room', 'raw': room_raw},
+            {'label': 'Air quality', 'raw': air_raw}
+          ] %}
+            {% if '|' in item.raw %}
+              {% set reason = item.raw.split('|', 1)[1] | trim %}
+              {% if reason %}
+                {% set parts = parts + [item.label ~ ': ' ~ reason] %}
+              {% endif %}
+            {% endif %}
+          {% endfor %}
+          {{ parts | join('; ') | trim }}
+
+    - choose:
+        - conditions:
+            - condition: template
+              value_template: "{{ boost_mode != 'none' }}"
+          sequence:
+            - if:
+                - condition: template
+                  value_template: "{{ previous_saved == '' }}"
+              then:
+                - service: input_text.set_value
+                  target:
+                    entity_id: input_text.erv_fan_previous_mode
+                  data:
+                    value: "{{ previous_to_save }}"
+            - service: select.select_option
+              target:
+                entity_id: select.furnace_room_house_erv_fan_mode
+              data:
+                option: "{{ boost_mode }}"
+            - service: input_text.set_value
+              target:
+                entity_id: input_text.erv_fan_reason
+              data:
+                value: >-
+                  {{ ((reason_parts ~ '; ' if reason_parts else '') ~ 'ERV boost: ' ~ boost_mode) | truncate(240, true, '') }}
+        - conditions:
+            - condition: template
+              value_template: "{{ previous_saved != '' }}"
+          sequence:
+            - variables:
+                restore_mode: "{{ previous_saved }}"
+            - service: select.select_option
+              target:
+                entity_id: select.furnace_room_house_erv_fan_mode
+              data:
+                option: "{{ restore_mode }}"
+            - service: input_text.set_value
+              target:
+                entity_id: input_text.erv_fan_previous_mode
+              data:
+                value: ""
+            - service: input_text.set_value
+              target:
+                entity_id: input_text.erv_fan_reason
+              data:
+                value: >-
+                  {{ ((reason_parts ~ '; ' if reason_parts else '') ~ 'Restored ERV mode: ' ~ restore_mode) | truncate(240, true, '') }}
+        - conditions:
+            - condition: template
+              value_template: "{{ baseline_mode != 'none' }}"
+          sequence:
+            - service: select.select_option
+              target:
+                entity_id: select.furnace_room_house_erv_fan_mode
+              data:
+                option: "{{ baseline_mode }}"
+            - service: input_text.set_value
+              target:
+                entity_id: input_text.erv_fan_reason
+              data:
+                value: >-
+                  {{ ((reason_parts ~ '; ' if reason_parts else '') ~ 'ERV baseline: ' ~ baseline_mode) | truncate(240, true, '') }}
+      default:
+        - service: input_text.set_value
+          target:
+            entity_id: input_text.erv_fan_reason
+          data:
+            value: >-
+              {{ ((reason_parts ~ '; ' if reason_parts else '') ~ 'No active ERV automation request') | truncate(240, true, '') }}
+  mode: restart

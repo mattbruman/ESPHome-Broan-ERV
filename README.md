@@ -193,37 +193,82 @@ This device can be fully integrated with Home Assistant:
 
 ## Home Assistant Blueprints & Automations
 
-Five blueprints are provided in `blueprints/` (import via Settings → Automations & Scenes → Blueprints → Import Blueprint):
+Six blueprints are provided in `blueprints/` (import via Settings → Automations & Scenes → Blueprints → Import Blueprint):
 
 | Blueprint | Feature | Key Entities (prefilled examples in `automations/erv_automations_prefilled.yaml`) |
 |-----------|---------|---------------------------------------------|
+| `erv_fan_mode_arbiter.yaml` | Central fan-mode arbitration and Fan Reason output | `select.furnace_room_house_erv_fan_mode` plus the request helpers below |
 | `erv_co2_control.yaml` | CO2-based control | `sensor.average_co2_home` |
 | `erv_weather_precondition.yaml` | Weather pre-conditioning | `sensor.home_weather_temp` (°F) |
-| `erv_occupancy_schedule.yaml` | Occupancy scheduling | `person.matt`, `person.andie`, `person.emma`, `person.luke` |
-| `erv_room_environment_boost.yaml` | Room humidity/CO2 boost | `sensor.home_humidity` (Dining), `sensor.luke_room_sensor_humidity`, `sensor.luke_co2_value`, `sensor.emma_co2_value` |
-| `erv_air_quality_control.yaml` | CO2, TVOC, humidity, and PM2.5 control with a dashboard fan reason | Select all applicable sensors and the ERV fan mode; optionally choose the fan-reason `input_text` helper |
+| `erv_occupancy_schedule.yaml` | Four-person occupancy scheduling | `person.matt`, `person.andie`, `person.emma`, `person.luke` |
+| `erv_room_environment_boost.yaml` | Room humidity/CO2 boost with recovery triggers | `sensor.home_humidity` (Dining), `sensor.luke_room_sensor_humidity`, `sensor.luke_co2_value`, `sensor.emma_co2_value` |
+| `erv_air_quality_control.yaml` | CO2, TVOC, humidity, and PM2.5 control | Select all applicable sensors; requests go to the arbiter |
 
-`automations/erv_automations_prefilled.yaml` contains the four original prefilled automations with your entities already filled in — paste into Developer Tools → YAML → Automations. Verify the ERV fan mode entity ID (`select.fan_mode` assumed from ESPHome naming).
+Import and enable `erv_fan_mode_arbiter.yaml` along with any source blueprint; without the arbiter, a source automation only updates its request helper and does not change the fan. The source blueprints publish requests to `input_text` helpers instead of calling `select.select_option` themselves. The arbiter owns the fan select and applies `turbo` before `max`, then baseline requests. Occupancy has priority over other baseline requests. The first boost saves the current fan mode; when the last boost clears, the arbiter restores that saved mode. A later occupancy, CO2, or air-quality request event reapplies the current baseline. Manual/card changes remain until the next request event.
 
-The air-quality blueprint is imported and configured separately. Create an `input_text` helper named **ERV Fan Reason** with entity ID `input_text.erv_fan_reason`, or choose another `input_text` helper in the blueprint's **Fan Reason helper** input. The dashboard's **Fan Reason** panel reads that helper; use **Entity overrides** in the card editor if you choose a non-default helper.
+Create these helpers before enabling the automations. Merge this block into your existing `input_text` configuration rather than replacing other helpers:
+
+```yaml
+input_text:
+  erv_fan_request_co2:
+    name: ERV Fan Request CO2
+    initial: "none"
+    max: 255
+  erv_fan_request_weather:
+    name: ERV Fan Request Weather
+    initial: "none"
+    max: 255
+  erv_fan_request_occupancy:
+    name: ERV Fan Request Occupancy
+    initial: "none"
+    max: 255
+  erv_fan_request_room:
+    name: ERV Fan Request Room
+    initial: "none"
+    max: 255
+  erv_fan_request_air_quality:
+    name: ERV Fan Request Air Quality
+    initial: "none"
+    max: 255
+  erv_fan_previous_mode:
+    name: ERV Fan Previous Mode
+    initial: ""
+    max: 255
+  erv_fan_reason:
+    name: ERV Fan Reason
+    initial: ""
+    max: 255
+```
+
+Request helper values use `MODE|optional explanation`, where `MODE` is `none`, `auto`, `min`, `max`, or `turbo`. The arbiter writes the combined explanation to `input_text.erv_fan_reason`; the dashboard's **Fan Reason** panel reads that helper. Use **Entity overrides** in the card editor if you choose different helpers.
+
+`automations/erv_automations_prefilled.yaml` contains the four source automations plus the arbiter, with the verified entity IDs already filled in. Paste it into Developer Tools → YAML → Automations after creating the helpers. The direct ESPHome fan select is `select.furnace_room_house_erv_fan_mode`; `select.house_erv_fan_mode` is a separate MQTT duplicate, so do not configure both as the arbiter target.
+
+The air-quality blueprint is imported and configured separately. If it is not used, leave `input_text.erv_fan_request_air_quality` at `none`. Its unavailable/non-numeric readings are excluded from severity calculations and identified in the Fan Reason output.
 
 ## Smart Automations (Home Assistant)
 
 Example automations to add in Home Assistant:
 
 ```yaml
-# Boost ventilation when humidity is high
+# Request a temporary humidity boost through the arbiter
 - alias: "ERV Humidity Boost"
-  trigger:
-    - platform: numeric_state
+  triggers:
+    - trigger: numeric_state
       entity_id: sensor.main_thermostat_current_humidity
       above: 55
-  action:
-    - service: select.select_option
+  actions:
+    - service: input_text.set_value
       target:
-        entity_id: select.house_erv_fan_mode
+        entity_id: input_text.erv_fan_request_room
       data:
-        option: "humidity"
+        value: "max|Humidity boost requested"
+    - delay: "00:30:00"
+    - service: input_text.set_value
+      target:
+        entity_id: input_text.erv_fan_request_room
+      data:
+        value: "none"
 
 # Filter replacement reminder
 - alias: "ERV Filter Reminder"

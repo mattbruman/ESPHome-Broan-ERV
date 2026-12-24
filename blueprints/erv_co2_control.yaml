@@ -1,8 +1,10 @@
 blueprint:
   name: ERV CO2-Based Ventilation Control
   description: >
-    Automatically increases whole-house ERV ventilation when CO2 levels rise and
-    returns to auto when levels fall. Uses your average home CO2 sensor.
+    Publishes whole-house ERV ventilation requests from a CO2 sensor. High CO2
+    requests Max; low CO2 requests the Auto baseline; readings between the
+    thresholds release a previous CO2 boost. The ERV Fan Mode Arbiter applies
+    the highest-priority request across all sources.
     Recommended entities: sensor.average_co2_home (whole home) or a room sensor
     such as sensor.living_room_co2 / sensor.kitchen_eco2_value / sensor.office_eco2_value.
   domain: automation
@@ -14,12 +16,13 @@ blueprint:
         entity:
           domain: sensor
           device_class: carbon_dioxide
-    erv_fan_mode:
-      name: ERV Fan Mode Selector
-      description: The ERV fan mode select entity (e.g. select.fan_mode)
+    request_helper:
+      name: CO2 request helper (input_text)
+      description: Request helper read by the ERV Fan Mode Arbiter
+      default: input_text.erv_fan_request_co2
       selector:
         entity:
-          domain: select
+          domain: input_text
     low_threshold:
       name: Return to Auto below (ppm)
       default: 800
@@ -40,42 +43,61 @@ blueprint:
           unit_of_measurement: ppm
 
 triggers:
-  - trigger: numeric_state
+  - trigger: state
     entity_id: !input co2_sensor
-    above: !input high_threshold
-    id: high
-  - trigger: numeric_state
-    entity_id: !input co2_sensor
-    below: !input low_threshold
-    id: low
+    id: co2
+  - trigger: homeassistant
+    event: start
+    id: start
 
 conditions: []
 
 actions:
+  - variables:
+      co2_value: "{{ states('!input co2_sensor') | float(-1) }}"
+      previous_request: "{{ states('!input request_helper') | trim }}"
   - choose:
       - conditions:
-          - condition: trigger
-            id: high
+          - condition: template
+            value_template: "{{ (co2_value | float) >= 0 and (co2_value | float) > (!input high_threshold | float) }}"
         sequence:
-          - service: select.select_option
+          - service: input_text.set_value
             target:
-              entity_id: !input erv_fan_mode
+              entity_id: !input request_helper
             data:
-              option: max
-          - service: notify.notify
-            data:
-              title: ERV CO2 Boost
-              message: >-
-                CO2 is {{ states(!input co2_sensor) }} ppm - ERV set to MAX.
+              value: "max|CO2 {{ co2_value }} ppm is above {{ !input high_threshold }} ppm"
+          - if:
+              - condition: template
+                value_template: "{{ not previous_request.startswith('max|') }}"
+            then:
+              - service: notify.notify
+                data:
+                  title: ERV CO2 Boost
+                  message: >-
+                    CO2 is {{ states('!input co2_sensor') }} ppm - requested MAX through the ERV arbiter.
       - conditions:
-          - condition: trigger
-            id: low
-          - condition: state
-            entity_id: !input erv_fan_mode
-            state: max
+          - condition: template
+            value_template: "{{ (co2_value | float) >= 0 and (co2_value | float) < (!input low_threshold | float) }}"
         sequence:
-          - service: select.select_option
+          - service: input_text.set_value
             target:
-              entity_id: !input erv_fan_mode
+              entity_id: !input request_helper
             data:
-              option: auto
+              value: "auto|CO2 {{ co2_value }} ppm is below {{ !input low_threshold }} ppm"
+      - conditions:
+          - condition: template
+            value_template: "{{ (co2_value | float) < 0 }}"
+        sequence:
+          - service: input_text.set_value
+            target:
+              entity_id: !input request_helper
+            data:
+              value: "none|CO2 sensor is unavailable or non-numeric"
+    default:
+      - service: input_text.set_value
+        target:
+          entity_id: !input request_helper
+        data:
+          value: "none"
+
+mode: restart

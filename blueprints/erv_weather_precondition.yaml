@@ -1,10 +1,11 @@
 blueprint:
   name: ERV Weather Pre-Conditioning Boost
   description: >
-    Boosts ERV ventilation for a set period when outdoor temperature crosses
-    extreme thresholds, pre-conditioning the home before the ERV fights
-    extreme outside air. Thresholds default to °F to match sensor.home_weather_temp;
-    adjust if your sensor uses °C.
+    Requests a temporary Max boost when outdoor temperature crosses extreme
+    thresholds. The ERV Fan Mode Arbiter restores the pre-boost mode when the
+    request clears. Thresholds default to °F to match sensor.home_weather_temp;
+    adjust if your sensor uses °C. Timed requests are cleared on Home Assistant
+    startup so a restart cannot leave a boost stuck on.
   domain: automation
   input:
     outdoor_temp_sensor:
@@ -14,11 +15,13 @@ blueprint:
         entity:
           domain: sensor
           device_class: temperature
-    erv_fan_mode:
-      name: ERV Fan Mode Selector
+    request_helper:
+      name: Weather request helper (input_text)
+      description: Request helper read by the ERV Fan Mode Arbiter
+      default: input_text.erv_fan_request_weather
       selector:
         entity:
-          domain: select
+          domain: input_text
     cold_threshold:
       name: Cold Boost below (°F)
       default: 20
@@ -56,24 +59,53 @@ triggers:
     entity_id: !input outdoor_temp_sensor
     above: !input hot_threshold
     id: hot
+  - trigger: homeassistant
+    event: start
+    id: start
 
 conditions: []
 
 actions:
-  - service: select.select_option
-    target:
-      entity_id: !input erv_fan_mode
-    data:
-      option: max
-  - service: notify.notify
-    data:
-      title: ERV Weather Boost
-      message: >-
-        Outdoor temperature extreme ({{ states(!input outdoor_temp_sensor) }}).
-        ERV boosting for {{ !input boost_minutes }} minutes.
-  - delay: "00:{{ '%02d' | format(!input boost_minutes) }}:00"
-  - service: select.select_option
-    target:
-      entity_id: !input erv_fan_mode
-    data:
-      option: auto
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: start
+        sequence:
+          - service: input_text.set_value
+            target:
+              entity_id: !input request_helper
+            data:
+              value: "none"
+      - conditions:
+          - condition: or
+            conditions:
+              - condition: trigger
+                id: cold
+              - condition: trigger
+                id: hot
+        sequence:
+          - variables:
+              duration_minutes: "{{ !input boost_minutes | int }}"
+              duration_delay: >-
+                {{ '%02d:%02d:00' | format(((duration_minutes | int) / 60) | int, (duration_minutes | int) % 60) }}
+          - service: input_text.set_value
+            target:
+              entity_id: !input request_helper
+            data:
+              value: >-
+                max|Outdoor {{ states('!input outdoor_temp_sensor') }}°F; boosting for
+                {{ duration_minutes }} minutes
+          - service: notify.notify
+            data:
+              title: ERV Weather Boost
+              message: >-
+                Outdoor temperature extreme ({{ states('!input outdoor_temp_sensor') }}).
+                Requested MAX for {{ duration_minutes }} minutes through the ERV arbiter.
+          - delay: "{{ duration_delay }}"
+          - service: input_text.set_value
+            target:
+              entity_id: !input request_helper
+            data:
+              value: "none"
+
+mode: restart
