@@ -167,14 +167,13 @@ actions:
                 below: !input co2_threshold
             timeout: "{{ duration_delay }}"
             continue_on_timeout: true
-          - wait_template:
-              value_template: >-
-                {% set hum = !input humidity_threshold | float %}
-                {% set co2 = !input co2_threshold | float %}
-                {{ (states('!input dining_humidity_sensor') | float(hum)) < hum
-                   and (states('!input luke_humidity_sensor') | float(hum)) < hum
-                   and (states('!input luke_co2_sensor') | float(co2)) < co2
-                   and (states('!input emma_co2_sensor') | float(co2)) < co2 }}
+          - wait_template: >-
+              {% set hum = !input humidity_threshold | float %}
+              {% set co2 = !input co2_threshold | float %}
+              {{ (states('!input dining_humidity_sensor') | float(hum)) < hum
+                 and (states('!input luke_humidity_sensor') | float(hum)) < hum
+                 and (states('!input luke_co2_sensor') | float(co2)) < co2
+                 and (states('!input emma_co2_sensor') | float(co2)) < co2 }}
           - service: input_text.set_value
             target:
               entity_id: !input request_helper
