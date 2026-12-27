@@ -342,6 +342,7 @@ const DASHBOARD_HTML = `
         <div class="info-item"><span class="info-label">Exhaust CFM/RPM:</span><span class="info-value" id="exhaust-eff">--</span></div>
         <div class="info-item"><span class="info-label">Fault / Warning:</span><span class="info-value"><span id="fault-status">--</span> / <span id="warning-status">--</span></span></div>
       </div>
+      <div class="diagnostic-reason"><strong>Airflow balance:</strong> <span id="imbalance-reason">--</span></div>
       <div class="diagnostic-reason"><strong>Why:</strong> <span id="diagnostic-reason">--</span></div>
     </div>
 <div class="block panel-section" data-block="runtime" id="section-runtime">
@@ -707,7 +708,43 @@ function diagnosticHighLoad(sc, ec) {
 }
 function lowLoadDiagnosticExplanation(sc, ec, balance) {
   const balanceText = balance && balance !== '--' ? ` Airflow balance is ${balance}.` : '';
-  return `Low-load operation at ${fmt(sc, 0)}/${fmt(ec, 0)} CFM: CFM/RPM and RPM differences are not reliable health indicators at this load.${balanceText} These readings do not indicate a restriction; leave dampers alone and re-check at 100+ CFM.`;
+  const difference = Math.abs(sc - ec);
+  const average = (sc + ec) / 2;
+  const lowSpeed = average >= 40 && average <= 50;
+  const action = lowSpeed && difference > 7
+    ? ' The low-speed difference is above the 5–7 CFM practical target; re-check at a higher speed before adjusting dampers.'
+    : ' These readings do not indicate a restriction; leave dampers alone and re-check at 100+ CFM.';
+  return `Low-load operation at ${fmt(sc, 0)}/${fmt(ec, 0)} CFM: CFM/RPM and RPM differences are not reliable health indicators at this load.${balanceText}${action}`;
+}
+const IMBALANCE_IDEAL_PCT = 5;
+const IMBALANCE_ACCEPTABLE_PCT = 10;
+const IMBALANCE_WARNING_PCT = 15;
+function imbalanceLevel(imbalance) {
+  const value = Math.abs(Number.isFinite(imbalance) ? imbalance : 0);
+  if (value <= IMBALANCE_IDEAL_PCT) return { key: 'ideal', label: 'Ideal', impact: 'Peak heat and moisture recovery.' };
+  if (value <= IMBALANCE_ACCEPTABLE_PCT) return { key: 'acceptable', label: 'Acceptable', impact: 'Standard manufacturer tolerance with negligible impact on efficiency.' };
+  if (value <= IMBALANCE_WARNING_PCT) return { key: 'warning', label: 'Warning Zone', impact: 'Noticeable drop in core heat/moisture transfer; begins pressurizing or depressurizing the house.' };
+  return { key: 'action', label: 'Action Needed', impact: 'Core efficiency can drop sharply, defrost cycles can fail, and building-pressure risks increase.' };
+}
+function imbalanceFeedback(d) {
+  const sc = d.supplyCfm || 0, ec = d.exhaustCfm || 0;
+  const total = sc + ec;
+  if (total < 1) return 'No airflow to evaluate.';
+  const imbalance = Number.isFinite(d.imbalance) ? d.imbalance : (sc - ec) / total * 100;
+  const level = imbalanceLevel(imbalance);
+  const difference = Math.abs(sc - ec);
+  let text = `${level.label}: ${fmt(sc, 0)} supply / ${fmt(ec, 0)} exhaust CFM (total ${fmt(total, 0)}); ${fmt(imbalance, 1)}% imbalance, ${fmt(difference, 1)} CFM difference. ${level.impact}`;
+  if (level.key === 'warning' || level.key === 'action') {
+    if (imbalance > 0) text += ' Supply is higher: in cold weather, positive pressure can push warm, humid indoor air into wall cavities or attics, causing condensation, mold, or rot.';
+    else text += ' Exhaust is higher: negative pressure can draw soil gases such as radon into the home or backdraft carbon monoxide from atmospheric-vented appliances.';
+    text += ' Freezing weather can also worsen frost buildup and defrost/drain-pan problems. Check filters, the core and exterior insect screens, frost accumulation, and HVAC blower/filter/static-pressure changes before adjusting fan speeds or dampers.';
+  }
+  const average = total / 2;
+  if (average >= 40 && average <= 50) {
+    const targetText = difference <= 7 ? `within the target at ${fmt(difference, 1)} CFM` : `above the target at ${fmt(difference, 1)} CFM`;
+    text += ` At low continuous speeds (about 40–50 CFM per side), a 10% margin is only about 4–5 CFM, so measurement error is significant; aim for a 5–7 CFM difference (${targetText}).`;
+  }
+  return text;
 }
 function fanHealthLabel(value, supplyCfm = 0, exhaustCfm = 0) {
   const health = value || '';
@@ -719,9 +756,10 @@ function fanHealthLabel(value, supplyCfm = 0, exhaustCfm = 0) {
   if (health === 'Sensor Fault') return 'Fan sensor fault';
   return health || '--';
 }
-function diagnosticLabel(value, health, supplyCfm = 0, exhaustCfm = 0) {
+function diagnosticLabel(value, health, supplyCfm = 0, exhaustCfm = 0, imbalance) {
   if ((value || '') === 'Fan Issue') {
     if ((health || '').includes('Degradation')) {
+      if (Number.isFinite(imbalance) && Math.abs(imbalance) > IMBALANCE_ACCEPTABLE_PCT) return imbalanceLevel(imbalance).label;
       if (diagnosticLowLoad(supplyCfm, exhaustCfm)) return 'OK';
       return 'Fan efficiency warning';
     }
@@ -764,8 +802,9 @@ function diagnosticExplanation(d) {
   if (health === 'Sensor Fault') {
     return `RPM and CFM readings disagree: supply ${fmt(sc, 0)} CFM at ${fmt(sr, 0)} RPM; exhaust ${fmt(ec, 0)} CFM at ${fmt(er, 0)} RPM. Check sensor wiring and calibration.`;
   }
-  if (status === 'Airflow Imbalance' || (Number.isFinite(imbalance) && Math.abs(imbalance) > 20)) {
-    return `Supply and exhaust airflow differ by ${fmt(imbalance === null ? null : Math.abs(imbalance), 1)}% (${balance}). Check for a blocked port or uneven fan speed.`;
+  if (Number.isFinite(imbalance) && Math.abs(imbalance) > IMBALANCE_ACCEPTABLE_PCT) {
+    const level = imbalanceLevel(imbalance);
+    return `${level.label}: airflow imbalance exceeds the acceptable ±10% limit. See Airflow balance feedback for measured CFM, impacts, and likely causes.`;
   }
   if (running && lowLoad && (health === 'OK' || health === 'Idle')) return lowLoadDiagnosticExplanation(sc, ec, balance);
   if (status === 'Fan Issue' || (health && health !== 'OK' && health !== 'Idle')) {
@@ -798,7 +837,7 @@ function updateDashboardUnsafe() {
   const sc = num('supply_cfm') || 0, ec = num('exhaust_cfm') || 0;
   const sr = num('supply_rpm') || 0, er = num('exhaust_rpm') || 0;
   const running = sr > 0 || er > 0;
-  const imb = num('imbalance') ?? (((sc + ec) / 2 < 1) ? 0 : (sc - ec) / ((sc + ec) / 2) * 100);
+  const imb = (sc + ec) < 1 ? 0 : (sc - ec) / (sc + ec) * 100;
   const fanHealth = txt('fan_health');
   const diagnostic = txt('diagnostic');
   const fault = txt('fault') || 'OK';
@@ -811,11 +850,12 @@ function updateDashboardUnsafe() {
   setText('exhaust-eff', fmt(num('exhaust_eff') ?? (er > 1 ? ec / er : null), 3));
   setText('fault-status', fault);
   setText('warning-status', warning);
-  setText('diagnostic-status', diagnosticLabel(diagnostic, fanHealth, sc, ec));
+  setText('diagnostic-status', diagnosticLabel(diagnostic, fanHealth, sc, ec, imb));
   setText('diagnostic-reason', diagnosticExplanation({
     fanHealth, diagnostic, fault, warning, balance,
     supplyCfm: sc, supplyRpm: sr, exhaustCfm: ec, exhaustRpm: er, imbalance: imb,
   }));
+  setText('imbalance-reason', imbalanceFeedback({ supplyCfm: sc, exhaustCfm: ec, imbalance: imb }));
 
   setText('run-total', fmt(num('run_total'), 2)); setText('run-min', fmt(num('run_min'), 2));
   setText('run-max', fmt(num('run_max'), 2)); setText('run-turbo', fmt(num('run_turbo'), 2));

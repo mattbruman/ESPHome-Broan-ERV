@@ -315,7 +315,7 @@ function updateUI(data) {
     const supplyRpm = gn('supply_rpm') || 0;
     const exhaustRpm = gn('exhaust_rpm') || 0;
     const running = supplyRpm > 0 || exhaustRpm > 0;
-    const imbalance = gn('airflow_imbalance') ?? computeImbalance(supplyCfm, exhaustCfm);
+    const imbalance = computeImbalance(supplyCfm, exhaustCfm);
 
     updateText('airflow-imbalance', fmt(imbalance, 1));
     updateText('balance-status', balanceStatus(imbalance, running, supplyCfm, exhaustCfm));
@@ -347,8 +347,8 @@ function updateUI(data) {
 }
 
 function computeImbalance(s, e) {
-    const avg = (s + e) / 2;
-    return avg < 1 ? 0 : (s - e) / avg * 100;
+    const total = s + e;
+    return total < 1 ? 0 : (s - e) / total * 100;
 }
 
 function filterStatus(pct) {
@@ -361,9 +361,10 @@ function balanceStatus(imb, running, s, e) {
     if (!running) return 'Idle';
     if ((s + e) / 2 < 1) return 'No Airflow';
     const a = Math.abs(imb);
-    if (a <= 10) return 'Balanced';
-    if (a <= 20) return imb > 0 ? 'Supply Higher (Minor)' : 'Exhaust Higher (Minor)';
-    return imb > 0 ? 'Supply Higher (Alert)' : 'Exhaust Higher (Alert)';
+    if (a <= 5) return 'Ideal';
+    if (a <= 10) return imb > 0 ? 'Acceptable (Supply Higher)' : 'Acceptable (Exhaust Higher)';
+    if (a <= 15) return imb > 0 ? 'Warning Zone (Supply Higher)' : 'Warning Zone (Exhaust Higher)';
+    return imb > 0 ? 'Action Needed (Supply Higher)' : 'Action Needed (Exhaust Higher)';
 }
 
 function fanHealth(sc, sr, ec, er, running) {
@@ -383,7 +384,7 @@ function diagnosticStatus(g, running, imb, sc, sr, ec, er) {
     if (warning && warning !== 'OK') return 'ERV Warning';
     const fh = fanHealth(sc, sr, ec, er, running);
     if (fh !== 'OK' && fh !== 'Idle') return 'Fan Issue';
-    if (Math.abs(imb) > 20 && running) return 'Airflow Imbalance';
+    if (Math.abs(imb) > 10 && running) return 'Airflow Imbalance';
     return 'OK';
 }
 

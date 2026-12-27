@@ -406,9 +406,9 @@ sensor:
     lambda: |-
       float s = id(supply_cfm).state;
       float e = id(exhaust_cfm).state;
-      float avg = (s + e) / 2.0f;
-      if (avg < 1.0f) return 0.0f;
-      return (s - e) / avg * 100.0f;
+      float total = s + e;
+      if (total < 1.0f) return 0.0f;
+      return (s - e) / total * 100.0f;
 
   - platform: template
     name: "Supply CFM per RPM"
@@ -506,13 +506,14 @@ text_sensor:
       if (!running) return "Idle";
       float s = id(supply_cfm).state;
       float e = id(exhaust_cfm).state;
-      float avg = (s + e) / 2.0f;
-      if (avg < 1.0f) return "No Airflow";
-      float imb = (s - e) / avg * 100.0f;
+      float total = s + e;
+      if (total < 1.0f) return "No Airflow";
+      float imb = (s - e) / total * 100.0f;
       float a = fabs(imb);
-      if (a <= 10.0f) return "Balanced";
-      if (a <= 20.0f) return imb > 0 ? "Supply Higher (Minor)" : "Exhaust Higher (Minor)";
-      return imb > 0 ? "Supply Higher (Alert)" : "Exhaust Higher (Alert)";
+      if (a <= 5.0f) return "Ideal";
+      if (a <= 10.0f) return imb > 0 ? "Acceptable (Supply Higher)" : "Acceptable (Exhaust Higher)";
+      if (a <= 15.0f) return imb > 0 ? "Warning Zone (Supply Higher)" : "Warning Zone (Exhaust Higher)";
+      return imb > 0 ? "Action Needed (Supply Higher)" : "Action Needed (Exhaust Higher)";
 
   - platform: template
     name: "Fan Health"
@@ -539,8 +540,8 @@ text_sensor:
       if (id(warning_code).state != "OK") return "ERV Warning";
       std::string fh = id(fan_health).state;
       if (fh != "OK" && fh != "Idle") return "Fan Issue";
-      std::string bs = id(balance_status).state;
-      if (bs.find("Alert") != std::string::npos) return "Airflow Imbalance";
+      float imbalance = id(airflow_imbalance_pct).state;
+      if (fabs(imbalance) > 10.0f) return "Airflow Imbalance";
       return "OK";
 
 # ==================== CONTROLS ====================
