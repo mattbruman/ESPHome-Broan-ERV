@@ -1,7 +1,9 @@
+
 # House ERV Controller
 
 A comprehensive ESPHome-based controller for whole-house Energy Recovery Ventilators (ERVs) with a custom web UI.
 
+<img width="835" height="876" alt="Screenshot 2026-12-27 183051" src="https://github.com/user-attachments/assets/b9b479f1-5248-477e-8cbe-204263ff284a" />
 <img width="1049" height="893" alt="Screenshot 2026-12-19 204917" src="https://github.com/user-attachments/assets/bf1e966e-6a0f-4dbc-b5cb-64bb78a3bb43" />
 <img width="1093" height="902" alt="Screenshot 2026-12-19 204500" src="https://github.com/user-attachments/assets/849297d5-2b7e-42e0-8cb9-571932d15eaf" />
 
