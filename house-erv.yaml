@@ -524,8 +524,10 @@ text_sensor:
       float sc = id(supply_cfm).state;
       float er = id(exhaust_rpm).state;
       float ec = id(exhaust_cfm).state;
-      if ((sr > 100.0f && sc < 5.0f) || (er > 100.0f && ec < 5.0f)) return "Low Airflow";
-      if ((sr > 1.0f && sc / sr < 0.3f) || (er > 1.0f && ec / er < 0.3f)) return "Fan Degradation?";
+      bool high_load = sc >= 100.0f || ec >= 100.0f;
+      bool supply_low = (sr > 100.0f && sc < 5.0f) || (high_load && sc < 35.0f);
+      bool exhaust_low = (er > 100.0f && ec < 5.0f) || (high_load && ec < 35.0f);
+      if (supply_low || exhaust_low) return "Low Airflow";
       if ((sr < 10.0f && sc > 10.0f) || (er < 10.0f && ec > 10.0f)) return "Sensor Fault";
       return "OK";
 

@@ -368,8 +368,10 @@ function balanceStatus(imb, running, s, e) {
 
 function fanHealth(sc, sr, ec, er, running) {
     if (!running) return 'Idle';
-    if ((sr > 100 && sc < 5) || (er > 100 && ec < 5)) return 'Low Airflow';
-    if ((sr > 1 && sc / sr < 0.3) || (er > 1 && ec / er < 0.3)) return 'Fan Degradation?';
+    const highLoad = sc >= 100 || ec >= 100;
+    const supplyLow = (sr > 100 && sc < 5) || (highLoad && sc < 35);
+    const exhaustLow = (er > 100 && ec < 5) || (highLoad && ec < 35);
+    if (supplyLow || exhaustLow) return 'Low Airflow';
     if ((sr < 10 && sc > 10) || (er < 10 && ec > 10)) return 'Sensor Fault';
     return 'OK';
 }
